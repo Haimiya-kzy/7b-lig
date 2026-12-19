@@ -122,7 +122,7 @@
     .tab-content.active { display: block; }
 
     .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
-    .card-title { font-size: 1.15rem; font-weight: 900; color: var(--neon-cyan); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 1.15rem; font-weight: 900; color: var(--neon-cyan); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 620px; }
@@ -264,7 +264,13 @@
     <div id="tab-news" class="tab-content">
       <div class="news-split">
         <div class="card">
-          <div class="card-title"><span>🎮 7/B Lig Haberleri</span><span id="leagueNewsCount" style="font-size:0.72rem; color:var(--text-muted);"></span></div>
+          <div class="card-title">
+            <span>🎮 7/B Seçili Haberler</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="leagueNewsCount" style="font-size:0.72rem; color:var(--text-muted);"></span>
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:0.75rem;" onclick="refreshNewsFeed(true)">Yenile</button>
+            </div>
+          </div>
           <div class="news-list-scroll" id="leagueNewsContainer"></div>
         </div>
         <div class="card">
@@ -309,7 +315,7 @@
   <script>
     const TEAMS = [
       { id: 'tantuni', name: 'Tantuni Spor', player: 'Kuzey' },
-      { id: 'saplarinyo', name: 'Saplarinyo FK', player: 'Doğan' },
+      { id: 'saplarinyo', name: 'Fatih Sultan Mehmet FC', player: 'Musab' },
       { id: 'taktuk', name: 'Taktuk City', player: 'Ali Bektaş' },
       { id: 'iskender', name: 'İskender FC', player: 'Ali Mert' }
     ];
@@ -323,33 +329,32 @@
     const FIREBASE_PATH = '/ef7b/fixtures.json';
 
     const SAMED_NEWS = [
-      "zenci samed parasını geri almak istemesiyle isyan etti!",
-      "SON DAKİKA: zenci samed yönetimle masaya oturdu, tek şartı parasını geri almak!",
-      "zenci samed'den sert çıkış: 'Benim paramı verin, yoksa bu ligde olay çıkar!'",
-      "Kulis bilgisi: zenci samed'in isyanı sonrası lig komitesi acil toplantı kararı aldı.",
-      "Taraftarlar zenci samed'e destek pankartı açtı: 'Samed'in parası derhal ödensin!'"
+      "7/B kulis notu: zenci samed 'paramı verin' diye koridoru inletti.",
+      "Kısa bülten: zenci samed bu haftaki maç öncesi yine gündemde."
     ];
 
-    const BASE_PRE_MATCH_NEWS = [
-      "Tantuni Spor (Kuzey): 'Bu ligde herkes haddini bilecek, kupayı biz alacağız!'",
-      "Saplarinyo FK (Doğan) rakiplere gözdağı verdi: 'Defans yapmayın, boşuna yorulursunuz.'",
-      "Taktuk City (Ali Bektaş) antrenmanlarda taktik üstüne taktik deniyor, lig alev alacak!",
-      "İskender FC (Ali Mert): 'Sahaya konuşmaya değil, gol atmaya çıkıyoruz!'",
-      "EFOOTBALL 7/B liginde nefesler tutuldu! Zirve yarışı hız kesmeden sürüyor..."
+    const CLASS_7B_NEWS = [
+      "7/B'de teneffüs zili çalar çalmaz kollar sıvandı: ligde gözler bu haftada.",
+      "Tantuni Spor (Kuzey) sınıf arka sıralarında taktik tahtasını güncelledi.",
+      "Fatih Sultan Mehmet FC (Musab) yeni kadrosuyla ilk sınavına iddialı hazırlanıyor.",
+      "Taktuk City (Ali Bektaş) kontra atak setlerini 7/B grubunda paylaştı.",
+      "İskender FC (Ali Mert) 'erken golle kilidi açarız' mesajını verdi.",
+      "7/B liginde averaj hesabı başladı: tek gol bile zirveyi değiştirebilir.",
+      "Sınıf içi anket: 7/B'de en sert savunma kimde? İddialar ikiye bölündü.",
+      "7/B komitesi hakem kararlarını mercek altına aldı, itirazlar sürüyor.",
+      "Son dakikalarda yenen goller 7/B'de tansiyonu bir kat daha artırdı.",
+      "7/B'de transfer dedikodusu: Musab'ın Fatih Sultan Mehmet FC formasıyla performansı merakla bekleniyor.",
+      "Kuzey ile Ali Mert arasındaki rekabet 7/B'nin en çok konuşulan başlığı.",
+      "Ali Bektaş'tan press uyarısı: 'Topu ayağında tutan 7/B'de ceza yer.'",
+      "7/B'de haftanın sözü: 'Skor tabelası yalan söylemez, sahaya çık.'",
+      "Ligde namağlup seriyi koruma yarışı 7/B'yi iyice kızıştırdı."
     ];
 
     const EXTRA_TEMPLATES = [
-      "7/B kulislerinde {t} için sürpriz taktik iddiası!",
-      "{p} maç öncesi basın toplantısında rakiplere mesaj gönderdi.",
-      "{t} soyunma odasında moraller zirvede, hedef 3 puan.",
-      "Analistlere göre {t} bu hafta pres gücünü ikiye katlayacak.",
-      "{p} 'Bizim sahada planımız belli, ilk 15 dakika fişi çekeriz' dedi."
-    ];
-
-    const PRE_MATCH_NEWS = [
-      ...BASE_PRE_MATCH_NEWS,
-      ...EXTRA_TEMPLATES.flatMap(tpl => TEAMS.map(t => tpl.replace('{t}', t.name).replace('{p}', t.player))),
-      ...SAMED_NEWS
+      "7/B gündemi: {t} cephesinde {p} maç planını netleştirdi.",
+      "{p} ({t}) bu hafta duran toplarda sürpriz arıyor.",
+      "7/B notu: {t} taraftarı erken baskı bekliyor.",
+      "{t} soyunma odasında hedef net: hatasız 90 dakika."
     ];
 
     const REAL_SPORTS_NEWS = [
@@ -484,6 +489,7 @@
     let fixtures = readFixturesFromAnySource();
     let isAdmin = false, samedMode = false, titleClicks = 0, keyBuffer = '';
     let audioPlaying = false;
+    let newsCycle = 0;
 
     function getTeam(id) { return TEAMS.find(t => t.id === id); }
 
@@ -499,7 +505,7 @@
     function handleEggVideoError() {
       const status = document.getElementById('eggAudioStatus');
       audioPlaying = false;
-      status.textContent = '⚠️ Video açılamadı; dosya adını veya H.264 MP4 codecini kontrol et (Netlify / yerel sunucu önerilir)';
+      status.textContent = '⚠️ Video açılamadı; dosya adını veya H.264 MP4 codecini kontrol et (GitHub Pages / yerel sunucu önerilir)';
     }
 
     function playVideoSource(src, label) {
@@ -571,48 +577,73 @@
       if (!e.key || e.key.length !== 1) return;
       keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-6);
       if (keyBuffer.includes('777') || keyBuffer.includes('samed')) {
-        samedMode = true; renderTickerAndNews(); openEggModal(); keyBuffer = '';
+        samedMode = true; refreshNewsFeed(true); openEggModal(); keyBuffer = '';
       }
     });
 
     document.getElementById('brandTitle').addEventListener('click', () => {
       titleClicks++;
-      if (titleClicks >= 5) { titleClicks = 0; samedMode = true; renderTickerAndNews(); openEggModal(); }
+      if (titleClicks >= 5) { titleClicks = 0; samedMode = true; refreshNewsFeed(true); openEggModal(); }
     });
 
-    function generateLeagueNews() {
+    function buildNewsPools() {
+      newsCycle++;
+      const stamp = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const matchNews = [];
+
       fixtures.forEach(m => {
         if (m.hs !== '' && m.as !== '') {
           const hs = Number(m.hs), as = Number(m.as);
           const hTeam = getTeam(m.home).name, aTeam = getTeam(m.away).name;
           const diff = Math.abs(hs - as);
-          if (hs === as) matchNews.push({ type: 'match', text: `🤝 ${hTeam} ${hs}-${as} ${aTeam} berabere.` });
+          if (hs === as) matchNews.push({ type: 'match', text: `🤝 7/B'de ${hTeam} ${hs}-${as} ${aTeam} berabere.` });
           else {
             const w = hs > as ? hTeam : aTeam, l = hs > as ? aTeam : hTeam;
-            matchNews.push({ type: 'match', text: diff >= 4 ? `🚨 ${w}, ${l}'yi ${Math.max(hs,as)}-${Math.min(hs,as)} ezdi!` : `⚽ ${w}, ${l}'yi ${Math.max(hs,as)}-${Math.min(hs,as)} yendi.` });
+            matchNews.push({ type: 'match', text: diff >= 4 ? `🚨 7/B'de ${w}, ${l}'yi ${Math.max(hs,as)}-${Math.min(hs,as)} ezdi!` : `⚽ 7/B'de ${w}, ${l}'yi ${Math.max(hs,as)}-${Math.min(hs,as)} yendi.` });
           }
         }
       });
-      const pool = samedMode ? shuffleArray([...PRE_MATCH_NEWS, ...SAMED_NEWS, ...SAMED_NEWS]) : shuffleArray(PRE_MATCH_NEWS);
-      return [...matchNews.reverse(), ...pool.map(text => ({ type: 'chat', text }))];
+
+      const dynamic7B = EXTRA_TEMPLATES.flatMap(tpl =>
+        TEAMS.map(t => tpl.replace('{t}', t.name).replace('{p}', t.player))
+      );
+
+      const base7B = shuffleArray([...CLASS_7B_NEWS, ...dynamic7B]);
+      const samedQuota = samedMode ? 1 : 0;
+      const tickerPool = [
+        ...matchNews.reverse(),
+        ...base7B.map(text => ({ type: 'chat', text })),
+        ...shuffleArray(SAMED_NEWS).slice(0, samedQuota ? 1 : 1).map(text => ({ type: 'chat', text }))
+      ];
+
+      const tabSubset = [
+        ...matchNews.slice(0, 2),
+        ...base7B.slice(0, 4).map(text => ({ type: 'chat', text }))
+      ].slice(0, 6);
+
+      return { tickerPool, tabSubset, stamp };
     }
 
     function applyTickerSpeed() {
       const tickerTrack = document.getElementById('tickerTrack');
       const totalWidth = tickerTrack.scrollWidth / 2;
-      tickerTrack.style.animationDuration = `${Math.max(40, totalWidth / 55)}s`;
+      tickerTrack.style.animationDuration = `${Math.max(45, totalWidth / 58)}s`;
     }
 
-    function renderTickerAndNews() {
-      const leagueNews = generateLeagueNews();
+    function refreshNewsFeed(resetAnim = false) {
+      const { tickerPool, tabSubset, stamp } = buildNewsPools();
       const tickerTrack = document.getElementById('tickerTrack');
-      const itemsHtml = leagueNews.map(n => `<span class="ef-ticker-item"><span class="badge">${n.type === 'match' ? '⚽' : '💸'}</span> ${n.text}</span>`).join('');
+      const itemsHtml = tickerPool.map(n => `<span class="ef-ticker-item"><span class="badge">${n.type === 'match' ? '⚽' : '7/B'}</span> ${n.text}</span>`).join('');
       tickerTrack.innerHTML = itemsHtml + itemsHtml;
+      if (resetAnim) {
+        tickerTrack.style.animation = 'none';
+        void tickerTrack.offsetWidth;
+        tickerTrack.style.animation = '';
+      }
       requestAnimationFrame(applyTickerSpeed);
 
-      document.getElementById('leagueNewsCount').textContent = `${leagueNews.length} Haber`;
-      document.getElementById('leagueNewsContainer').innerHTML = leagueNews.map(n => `<div class="news-item ${n.type === 'match' ? 'match-news' : ''}"><span class="news-tag">${n.type === 'match' ? 'MAÇ' : '7/B'}</span><div class="news-text">${n.text}</div></div>`).join('');
+      document.getElementById('leagueNewsCount').textContent = `${tabSubset.length} Seçili · ${stamp}`;
+      document.getElementById('leagueNewsContainer').innerHTML = tabSubset.map(n => `<div class="news-item ${n.type === 'match' ? 'match-news' : ''}"><span class="news-tag">${n.type === 'match' ? 'MAÇ' : '7/B'}</span><div class="news-text">${n.text}</div></div>`).join('');
       document.getElementById('realNewsContainer').innerHTML = REAL_SPORTS_NEWS.map(n => `<div class="news-item real-news"><span class="news-tag">${n.tag}</span><div class="news-text">${n.text}</div><span class="news-date">${n.date}</span></div>`).join('');
     }
 
@@ -663,7 +694,7 @@
       m[side] = cleaned === '' ? '' : String(Math.max(0, parseInt(cleaned, 10) || 0));
       saveData();
       renderStandings();
-      renderTickerAndNews();
+      refreshNewsFeed(false);
     }
 
     function clearMatch(id) { const m = fixtures.find(x => x.id === id); if (!m) return; m.hs = ''; m.as = ''; saveData(); renderAll(); }
@@ -678,12 +709,13 @@
       if (isAdmin) { b.textContent='🔓 Yönetici Modu'; b.className='badge-status badge-admin'; l.style.display='none'; o.style.display='inline-flex'; r.style.display='inline-flex'; h.textContent='Skorları girebilirsin.'; }
       else { b.textContent='🔒 İzleyici Modu'; b.className='badge-status badge-locked'; l.style.display='inline-flex'; o.style.display='none'; r.style.display='none'; h.textContent='Skor girmek için yönetici girişi yapın.'; }
     }
-    function renderAll() { renderStandings(); renderFixtures(); renderTickerAndNews(); }
+    function renderAll() { renderStandings(); renderFixtures(); refreshNewsFeed(false); }
 
     try {
       renderAll();
       pullFixturesFromCloud();
       setInterval(pullFixturesFromCloud, 8000);
+      setInterval(() => refreshNewsFeed(false), 25000);
     } catch (err) {
       console.error(err);
     }
