@@ -161,7 +161,7 @@
     /* 3D PENALTI STADYUMU */
     .penalty-3d-wrap {
       width: 100%;
-      height: 430px;
+      height: 440px;
       border-radius: 16px;
       overflow: hidden;
       border: 2px solid color-mix(in srgb, var(--neon-cyan) 45%, var(--border));
@@ -182,6 +182,20 @@
       font-size: 0.76rem;
       font-weight: 900;
       letter-spacing: 0.8px;
+      backdrop-filter: blur(6px);
+    }
+    .camera-phase-pill {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 3;
+      background: rgba(5, 10, 24, 0.78);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: var(--neon-cyan);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 900;
       backdrop-filter: blur(6px);
     }
     .penalty-controls-panel {
@@ -316,7 +330,7 @@
     <header>
       <div class="brand">
         <h1 id="brandTitle" title="Gizli bir şey var...">EFOOTBALL 7/B</h1>
-        <p>Lig Tablosu · Fikstür · 3D Stadyum Penaltı · 15 Arayüz</p>
+        <p>Lig Tablosu · Fikstür · 3D POV Penaltı · 15 Arayüz</p>
       </div>
       <div class="admin-bar">
         <span id="syncPill" class="sync-pill">☁️ Bağlanıyor...</span>
@@ -388,7 +402,7 @@
     <div id="tab-minigame" class="tab-content">
       <div class="card">
         <div class="card-title">
-          <span>⚽ 3D Stadyum Penaltı Arenası</span>
+          <span>⚽ 3D POV Stadyum Penaltı Arenası</span>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <span id="penaltyStatus" style="font-size:0.85rem; color:var(--neon-yellow);">1. Yön seç · 2. Güç barında Şut Çek</span>
             <button id="crowdAudioBtn" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="toggleCrowdAudio()">📢 Tribün Sesi: Açık</button>
@@ -397,6 +411,7 @@
 
         <div class="penalty-3d-wrap" id="penalty3dStage">
           <div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div>
+          <div class="camera-phase-pill" id="cameraPhasePill">👁️ VURAN GÖZÜNDEN</div>
         </div>
 
         <div class="penalty-controls-panel">
@@ -543,7 +558,7 @@
       "Taktuk City (Ali Bektaş) kontra atak setlerini 7/B grubunda paylaştı.",
       "İskender FC (Ali Mert) 'erken golle kilidi açarız' mesajını verdi.",
       "7/B liginde averaj hesabı başladı: tek gol bile zirveyi değiştirebilir.",
-      "3D Stadyum tribünleri 7/B penaltılarında ayağa kalktı!",
+      "3D POV Stadyum tribünleri 7/B penaltılarında ayağa kalktı!",
       "7/B komitesi hakem kararlarını mercek altına aldı, itirazlar sürüyor."
     ];
 
@@ -744,23 +759,13 @@
         data[i] *= 2.4;
       }
       const noise = audioCtx.createBufferSource();
-      noise.buffer = noiseBuffer;
-      noise.loop = true;
-
+      noise.buffer = noiseBuffer; noise.loop = true;
       const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 520;
-      filter.Q.value = 0.65;
-
-      crowdGain = audioCtx.createGain();
-      crowdGain.gain.value = 0.045;
-
-      noise.connect(filter);
-      filter.connect(crowdGain);
-      crowdGain.connect(audioCtx.destination);
+      filter.type = 'bandpass'; filter.frequency.value = 520; filter.Q.value = 0.65;
+      crowdGain = audioCtx.createGain(); crowdGain.gain.value = 0.045;
+      noise.connect(filter); filter.connect(crowdGain); crowdGain.connect(audioCtx.destination);
       noise.start();
     }
-
     function toggleCrowdAudio() {
       crowdEnabled = !crowdEnabled;
       const btn = document.getElementById('crowdAudioBtn');
@@ -774,14 +779,12 @@
         btn.textContent = '🔇 Tribün Sesi: Kapalı';
       }
     }
-
     function playKickSound() {
       if (!crowdEnabled) return;
       ensureCrowdAudio();
       if (!audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(160, audioCtx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.14);
@@ -790,7 +793,6 @@
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(); osc.stop(audioCtx.currentTime + 0.16);
     }
-
     function playCrowdReaction(type) {
       if (!crowdEnabled) return;
       ensureCrowdAudio();
@@ -805,10 +807,8 @@
       }
       if (type === 'goal') {
         [523.25, 659.25, 783.99].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, now + idx * 0.06);
           g.gain.setValueAtTime(0.045, now + idx * 0.06);
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
           osc.connect(g); g.connect(audioCtx.destination);
@@ -818,13 +818,14 @@
       crowdExcitement = type === 'goal' ? 2.4 : 1.5;
     }
 
-    /* 3D STADYUM & PENALTI SİSTEMİ */
+    /* 3D POV STADYUM & EKLEMLİ KARAKTERLER */
     let selectedDir = 'center';
     let shotHistory = [];
     let powerVal = 0, powerDir = 1, shootingAnim = false;
-    let scene3d, camera3d, renderer3d, ball3d, keeperGroup, keeperLeftArm, keeperRightArm;
-    let crowdInstanced = null, crowdBaseY = [], crowdCount = 0;
-    let animTarget = null, goalFlashTimer = 0, clockTime = 0;
+    let scene3d, camera3d, renderer3d, ball3d;
+    let crowdBodies = null, crowdHeads = null, crowdFans = [], crowdCount = 0;
+    let keeperRig = null, shooterRig = null;
+    let shotSequence = null, goalFlashTimer = 0, clockTime = 0;
 
     const DIR_COORDS = {
       'top-left': { x: -2.4, y: 1.9, z: -6.8 },
@@ -835,14 +836,11 @@
     };
 
     function createSoccerBallTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 256, 256);
       ctx.fillStyle = '#0f172a';
-      const patches = [[128,128],[48,68],[208,68],[48,196],[208,196],[128,24],[128,232]];
-      patches.forEach(([x,y]) => {
+      [[128,128],[48,68],[208,68],[48,196],[208,196],[128,24],[128,232]].forEach(([x,y]) => {
         ctx.beginPath();
         for (let i = 0; i < 5; i++) {
           const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
@@ -855,8 +853,7 @@
     }
 
     function createAdBoardTexture(text, bg, fg) {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 96;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 96;
       const ctx = c.getContext('2d');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 96);
       ctx.fillStyle = fg; ctx.font = '900 38px Segoe UI, sans-serif';
@@ -865,40 +862,103 @@
       return new THREE.CanvasTexture(c);
     }
 
+    function buildJointedLimb(upperLen, lowerLen, shirtMat, skinMat, tipMat, isArm) {
+      const root = new THREE.Group();
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(isArm ? 0.08 : 0.12, isArm ? 0.07 : 0.1, upperLen, 10), shirtMat);
+      upper.position.y = -upperLen / 2;
+      root.add(upper);
+
+      const joint = new THREE.Group();
+      joint.position.y = -upperLen;
+      const jointSphere = new THREE.Mesh(new THREE.SphereGeometry(isArm ? 0.082 : 0.115, 10, 10), skinMat);
+      joint.add(jointSphere);
+
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(isArm ? 0.07 : 0.1, isArm ? 0.055 : 0.08, lowerLen, 10), skinMat);
+      lower.position.y = -lowerLen / 2;
+      joint.add(lower);
+
+      const tip = new THREE.Mesh(
+        isArm ? new THREE.SphereGeometry(0.14, 12, 12) : new THREE.BoxGeometry(0.2, 0.14, 0.36),
+        tipMat
+      );
+      tip.position.set(0, -lowerLen - 0.04, isArm ? 0 : 0.08);
+      joint.add(tip);
+
+      root.add(joint);
+      return { root, joint };
+    }
+
+    function buildPlayerRig(jerseyHex, shortsHex, bootHex, isKeeper) {
+      const root = new THREE.Group();
+      const jerseyMat = new THREE.MeshStandardMaterial({ color: jerseyHex, roughness: 0.45 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: shortsHex, roughness: 0.6 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+      const tipMat = new THREE.MeshStandardMaterial({ color: isKeeper ? 0xffe600 : bootHex, roughness: 0.35 });
+
+      const hips = new THREE.Group();
+      hips.position.y = 0.88;
+      root.add(hips);
+
+      const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.32, 14), shortsMat);
+      hips.add(shorts);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.68, 14), jerseyMat);
+      torso.position.y = 0.46;
+      hips.add(torso);
+
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 0.96, 0);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), skinMat);
+      head.position.y = 0.18;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.265, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      hair.position.y = 0.21;
+      headPivot.add(head, hair);
+      hips.add(headPivot);
+
+      const armL = buildJointedLimb(0.34, 0.32, jerseyMat, skinMat, tipMat, true);
+      armL.root.position.set(-0.43, 0.74, 0);
+      const armR = buildJointedLimb(0.34, 0.32, jerseyMat, skinMat, tipMat, true);
+      armR.root.position.set(0.43, 0.74, 0);
+      hips.add(armL.root, armR.root);
+
+      const legL = buildJointedLimb(0.44, 0.44, shortsMat, skinMat, tipMat, false);
+      legL.root.position.set(-0.18, -0.06, 0);
+      const legR = buildJointedLimb(0.44, 0.44, shortsMat, skinMat, tipMat, false);
+      legR.root.position.set(0.18, -0.06, 0);
+      hips.add(legL.root, legR.root);
+
+      return { root, hips, headPivot, armL, armR, legL, legR };
+    }
+
     function initPenalty3D() {
       const host = document.getElementById('penalty3dStage');
       if (!host || !window.THREE || renderer3d) return;
-      const w = host.clientWidth || 800, h = host.clientHeight || 430;
+      const w = host.clientWidth || 800, h = host.clientHeight || 440;
 
       scene3d = new THREE.Scene();
       scene3d.background = new THREE.Color(0x040d1d);
-      scene3d.fog = new THREE.FogExp2(0x040d1d, 0.018);
+      scene3d.fog = new THREE.FogExp2(0x040d1d, 0.016);
 
-      camera3d = new THREE.PerspectiveCamera(50, w / h, 0.1, 140);
-      camera3d.position.set(0, 2.55, 6.8);
-      camera3d.lookAt(0, 2.1, -7.2);
-
+      camera3d = new THREE.PerspectiveCamera(54, w / h, 0.1, 140);
       renderer3d = new THREE.WebGLRenderer({ antialias: true });
       renderer3d.setSize(w, h);
       renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div>`;
+      host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div><div class="camera-phase-pill" id="cameraPhasePill">👁️ VURAN GÖZÜNDEN</div>`;
       host.appendChild(renderer3d.domElement);
 
-      scene3d.add(new THREE.HemisphereLight(0x93c5fd, 0x0f3b1e, 1.15));
-      const spot1 = new THREE.SpotLight(0xfffbeb, 48, 45, Math.PI / 4, 0.6);
-      spot1.position.set(-10, 18, 2);
-      const spot2 = new THREE.SpotLight(0xbae6fd, 48, 45, Math.PI / 4, 0.6);
-      spot2.position.set(10, 18, 2);
+      scene3d.add(new THREE.HemisphereLight(0x93c5fd, 0x0f3b1e, 1.2));
+      const spot1 = new THREE.SpotLight(0xfffbeb, 52, 50, Math.PI / 4, 0.6);
+      spot1.position.set(-11, 19, 3);
+      const spot2 = new THREE.SpotLight(0xbae6fd, 52, 50, Math.PI / 4, 0.6);
+      spot2.position.set(11, 19, 3);
       scene3d.add(spot1, spot2);
 
-      // Saha ve çizgiler
-      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 }));
-      pitch.rotation.x = -Math.PI / 2;
-      pitch.position.set(0, 0, -1);
+      // Saha
+      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 }));
+      pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0, -1);
       scene3d.add(pitch);
 
-      const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      const goalLine = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.16), lineMat);
+      const goalLine = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.16), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
       goalLine.rotation.x = -Math.PI / 2; goalLine.position.set(0, 0.02, -6.8);
       scene3d.add(goalLine);
 
@@ -909,7 +969,7 @@
       ad2.position.set(6.4, 0.4, -7.2);
       scene3d.add(ad1, ad2);
 
-      // Kale direkleri & üst direk & derin ağ
+      // Kale & ağ
       const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.25 });
       const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.75, 18), postMat);
       leftPost.position.set(-3.7, 1.375, -6.8);
@@ -925,88 +985,50 @@
         scene3d.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), netMat));
       }
 
-      // Kale arkası kademeli tribün
+      // Taraftarlar (Gövde + Kafa InstancedMesh)
       const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
-      const tiers = 5;
-      const crowdMatrices = [];
-      const crowdColors = [];
       const palette = [0xffe600, 0x00e5ff, 0xff3b5c, 0x00e676, 0xf8fafc, 0xf59e0b, 0xa855f7];
-
-      for (let t = 0; t < tiers; t++) {
+      crowdFans = [];
+      for (let t = 0; t < 5; t++) {
         const tierY = 1.4 + t * 1.45;
         const tierZ = -10.5 - t * 1.55;
         const step = new THREE.Mesh(new THREE.BoxGeometry(28, 1.55, 1.65), standMat);
         step.position.set(0, tierY - 0.65, tierZ);
         scene3d.add(step);
 
-        for (let x = -12.6; x <= 12.6; x += 0.92) {
-          const dummy = new THREE.Object3D();
-          const jitterX = x + (Math.random() - 0.5) * 0.25;
-          const baseY = tierY + 0.35 + (Math.random() - 0.5) * 0.14;
-          crowdBaseY.push(baseY);
-          dummy.position.set(jitterX, baseY, tierZ + 0.15);
-          dummy.updateMatrix();
-          crowdMatrices.push({ x: jitterX, z: tierZ + 0.15, phase: Math.random() * Math.PI * 2 });
-          const c = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
-          crowdColors.push(c);
+        for (let x = -12.6; x <= 12.6; x += 0.96) {
+          crowdFans.push({
+            x: x + (Math.random() - 0.5) * 0.22,
+            baseY: tierY + 0.28 + (Math.random() - 0.5) * 0.12,
+            z: tierZ + 0.15,
+            phase: Math.random() * Math.PI * 2,
+            color: new THREE.Color(palette[Math.floor(Math.random() * palette.length)])
+          });
         }
       }
-
-      crowdCount = crowdMatrices.length;
-      const fanGeo = new THREE.CapsuleGeometry(0.18, 0.34, 4, 8);
-      const fanMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
-      crowdInstanced = new THREE.InstancedMesh(fanGeo, fanMat, crowdCount);
+      crowdCount = crowdFans.length;
+      crowdBodies = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.21, 0.54, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 }), crowdCount);
+      crowdHeads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 }), crowdCount);
       const tmp = new THREE.Object3D();
-      crowdMatrices.forEach((m, i) => {
-        tmp.position.set(m.x, crowdBaseY[i], m.z);
-        tmp.updateMatrix();
-        crowdInstanced.setMatrixAt(i, tmp.matrix);
-        crowdInstanced.setColorAt(i, crowdColors[i]);
+      crowdFans.forEach((f, i) => {
+        tmp.position.set(f.x, f.baseY, f.z); tmp.updateMatrix();
+        crowdBodies.setMatrixAt(i, tmp.matrix); crowdBodies.setColorAt(i, f.color);
+        tmp.position.set(f.x, f.baseY + 0.42, f.z); tmp.updateMatrix();
+        crowdHeads.setMatrixAt(i, tmp.matrix);
       });
-      crowdInstanced.userData.fans = crowdMatrices;
-      scene3d.add(crowdInstanced);
+      scene3d.add(crowdBodies, crowdHeads);
 
-      // Daha detaylı karakterli kaleci
-      keeperGroup = new THREE.Group();
-      keeperGroup.position.set(0, 0, -6.35);
-      const jerseyMat = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.45 });
-      const shortsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
-      const gloveMat = new THREE.MeshStandardMaterial({ color: 0xffe600, roughness: 0.35 });
+      // Eklemli Kaleci & Eklemli Şutçu
+      keeperRig = buildPlayerRig(0xff3b5c, 0x0f172a, 0xffe600, true);
+      keeperRig.root.position.set(0, 0, -6.35);
+      scene3d.add(keeperRig.root);
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.96, 14), jerseyMat);
-      torso.position.y = 1.18;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 18), skinMat);
-      head.position.y = 1.98;
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.285, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-      cap.position.y = 2.02;
-      const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.3, 0.36), shortsMat);
-      shorts.position.y = 0.62;
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 10), skinMat);
-      legL.position.set(-0.2, 0.28, 0);
-      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 10), skinMat);
-      legR.position.set(0.2, 0.28, 0);
+      shooterRig = buildPlayerRig(0x00e5ff, 0x0a142e, 0xffe600, false);
+      shooterRig.root.position.set(-0.65, 0, 4.9);
+      shooterRig.root.rotation.y = Math.PI;
+      scene3d.add(shooterRig.root);
 
-      keeperLeftArm = new THREE.Group();
-      keeperLeftArm.position.set(-0.46, 1.56, 0);
-      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.68, 10), jerseyMat);
-      armL.rotation.z = Math.PI / 2; armL.position.x = -0.34;
-      const gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), gloveMat);
-      gloveL.position.x = -0.72;
-      keeperLeftArm.add(armL, gloveL);
-
-      keeperRightArm = new THREE.Group();
-      keeperRightArm.position.set(0.46, 1.56, 0);
-      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.68, 10), jerseyMat);
-      armR.rotation.z = Math.PI / 2; armR.position.x = 0.34;
-      const gloveR = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), gloveMat);
-      gloveR.position.x = 0.72;
-      keeperRightArm.add(armR, gloveR);
-
-      keeperGroup.add(torso, head, cap, shorts, legL, legR, keeperLeftArm, keeperRightArm);
-      scene3d.add(keeperGroup);
-
-      // Dokulu 3D Top
+      // Top
       ball3d = new THREE.Mesh(
         new THREE.SphereGeometry(0.29, 24, 24),
         new THREE.MeshStandardMaterial({ map: createSoccerBallTexture(), roughness: 0.35 })
@@ -1015,22 +1037,25 @@
       scene3d.add(ball3d);
 
       const tmpObj = new THREE.Object3D();
+      const camPos = new THREE.Vector3(0, 2.35, 6.2);
+      const camLook = new THREE.Vector3(0, 1.35, -6.8);
+
       function renderLoop() {
         requestAnimationFrame(renderLoop);
-        clockTime += 0.04;
+        clockTime += 0.045;
         crowdExcitement = Math.max(1.0, crowdExcitement - 0.015);
 
-        if (crowdInstanced) {
-          const fans = crowdInstanced.userData.fans;
-          for (let i = 0; i < crowdCount; i++) {
-            const f = fans[i];
-            const bounce = Math.abs(Math.sin(clockTime * (1.8 * crowdExcitement) + f.phase)) * 0.26 * crowdExcitement;
-            tmpObj.position.set(f.x, crowdBaseY[i] + bounce, f.z);
-            tmpObj.updateMatrix();
-            crowdInstanced.setMatrixAt(i, tmpObj.matrix);
-          }
-          crowdInstanced.instanceMatrix.needsUpdate = true;
+        // Taraftar gövde + kafa zıplaması
+        for (let i = 0; i < crowdCount; i++) {
+          const f = crowdFans[i];
+          const bounce = Math.abs(Math.sin(clockTime * (1.8 * crowdExcitement) + f.phase)) * 0.26 * crowdExcitement;
+          tmpObj.position.set(f.x, f.baseY + bounce, f.z); tmpObj.updateMatrix();
+          crowdBodies.setMatrixAt(i, tmpObj.matrix);
+          tmpObj.position.set(f.x, f.baseY + 0.42 + bounce * 1.15, f.z); tmpObj.updateMatrix();
+          crowdHeads.setMatrixAt(i, tmpObj.matrix);
         }
+        crowdBodies.instanceMatrix.needsUpdate = true;
+        crowdHeads.instanceMatrix.needsUpdate = true;
 
         if (!shootingAnim) {
           powerVal += powerDir * 1.65;
@@ -1040,28 +1065,85 @@
           const readout = document.getElementById('powerReadout');
           if (needle) needle.style.left = `calc(${powerVal}% - 5px)`;
           if (readout) readout.textContent = `${Math.round(powerVal)}%`;
-        } else if (animTarget) {
-          animTarget.t = Math.min(1, animTarget.t + 0.044);
-          const t = animTarget.t;
-          const arc = Math.sin(t * Math.PI) * animTarget.arcBoost;
-          ball3d.position.lerpVectors(animTarget.ballStart, animTarget.ballEnd, t);
-          ball3d.position.y += arc;
-          ball3d.rotation.x += 0.42;
-          ball3d.rotation.y += 0.25;
 
-          keeperGroup.position.lerpVectors(animTarget.keeperStart, animTarget.keeperEnd, t);
-          keeperGroup.rotation.z = animTarget.diveTilt * Math.sin(t * Math.PI * 0.85);
-          keeperLeftArm.rotation.z = 0.72 * Math.sin(t * Math.PI);
-          keeperRightArm.rotation.z = -0.72 * Math.sin(t * Math.PI);
+          // Kaleci beklerken dizleriyle hafif çömelip yaylanır
+          const squat = Math.sin(clockTime * 2.4) * 0.08 + 0.14;
+          keeperRig.hips.position.y = 0.88 - squat;
+          keeperRig.legL.joint.rotation.x = 0.34;
+          keeperRig.legR.joint.rotation.x = 0.34;
+          keeperRig.armL.root.rotation.z = 0.35;
+          keeperRig.armR.root.rotation.z = -0.35;
+
+          // Vuran kişinin gözünden (omuz üstü POV)
+          const sp = shooterRig.root.position;
+          camPos.lerp(new THREE.Vector3(sp.x, 2.52, sp.z + 0.85), 0.12);
+          camLook.lerp(ball3d.position, 0.14);
+          camera3d.position.copy(camPos);
+          camera3d.lookAt(camLook);
+        } else if (shotSequence) {
+          shotSequence.t += 0.014;
+          const t = shotSequence.t;
+          const pill = document.getElementById('cameraPhasePill');
+
+          if (t < 0.28) {
+            // 1. Geriye doğru gerilme
+            const p = t / 0.28;
+            if (pill) pill.textContent = '🔙 GERİLİYOR';
+            shooterRig.root.position.z = THREE.MathUtils.lerp(4.9, 6.4, p);
+            shooterRig.hips.rotation.x = -0.26 * p;
+            shooterRig.armR.root.rotation.x = -0.9 * p;
+            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x, 2.58, shooterRig.root.position.z + 0.8), 0.18);
+            camLook.lerp(ball3d.position, 0.18);
+          } else if (t < 0.56) {
+            // 2. Koşarak topa yaklaşma
+            const p = (t - 0.28) / 0.28;
+            if (pill) pill.textContent = '🏃 KOŞUYOR';
+            shooterRig.root.position.z = THREE.MathUtils.lerp(6.4, 2.85, p);
+            shooterRig.root.position.x = THREE.MathUtils.lerp(-0.65, -0.22, p);
+            const stride = Math.sin(p * Math.PI * 4);
+            shooterRig.legL.root.rotation.x = stride * 0.75;
+            shooterRig.legR.root.rotation.x = -stride * 0.75;
+            shooterRig.legL.joint.rotation.x = Math.max(0, -stride) * 0.85;
+            shooterRig.legR.joint.rotation.x = Math.max(0, stride) * 0.85;
+            shooterRig.hips.rotation.x = 0.22;
+            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x, 2.48, shooterRig.root.position.z + 0.55), 0.2);
+            camLook.lerp(ball3d.position, 0.22);
+          } else {
+            // 3. Vuruş & topu gözle takip + kaleci diz kırıp köşeye atlama
+            const p = Math.min(1, (t - 0.56) / 0.44);
+            if (!shotSequence.kicked) { shotSequence.kicked = true; playKickSound(); }
+            if (pill) pill.textContent = '👁️ TOPU TAKİP EDİYOR';
+
+            shooterRig.legR.root.rotation.x = -1.1 * Math.sin(p * Math.PI);
+            shooterRig.legR.joint.rotation.x = 0.4;
+
+            const arc = Math.sin(p * Math.PI) * shotSequence.arcBoost;
+            ball3d.position.lerpVectors(shotSequence.ballStart, shotSequence.ballEnd, p);
+            ball3d.position.y += arc;
+            ball3d.rotation.x += 0.45; ball3d.rotation.y += 0.25;
+
+            // Kaleci çömelerek köşeye atlar
+            keeperRig.root.position.lerpVectors(shotSequence.keeperStart, shotSequence.keeperEnd, p);
+            keeperRig.hips.position.y = THREE.MathUtils.lerp(0.74, 0.46, p);
+            keeperRig.legL.joint.rotation.x = 0.95 * p;
+            keeperRig.legR.joint.rotation.x = 0.95 * p;
+            keeperRig.root.rotation.z = shotSequence.diveTilt * p;
+            keeperRig.armL.joint.rotation.z = 0.65 * p;
+            keeperRig.armR.joint.rotation.z = -0.65 * p;
+
+            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x * 0.6, 2.25, 4.4 - p * 1.4), 0.14);
+            camLook.lerp(ball3d.position, 0.28);
+          }
+
+          camera3d.position.copy(camPos);
+          camera3d.lookAt(camLook);
         }
 
         if (goalFlashTimer > 0) {
           goalFlashTimer -= 0.04;
-          spot1.intensity = 48 + Math.sin(clockTime * 9) * 28;
-          spot2.intensity = 48 + Math.cos(clockTime * 9) * 28;
-        } else {
-          spot1.intensity = 48; spot2.intensity = 48;
-        }
+          spot1.intensity = 52 + Math.sin(clockTime * 9) * 28;
+          spot2.intensity = 52 + Math.cos(clockTime * 9) * 28;
+        } else { spot1.intensity = 52; spot2.intensity = 52; }
 
         renderer3d.render(scene3d, camera3d);
       }
@@ -1082,9 +1164,10 @@
       }).join('');
     }
     function reset3dSeries() {
-      shotHistory = []; shootingAnim = false; animTarget = null;
+      shotHistory = []; shootingAnim = false; shotSequence = null;
       if (ball3d) { ball3d.position.set(0, 0.29, 2.3); ball3d.rotation.set(0, 0, 0); }
-      if (keeperGroup) { keeperGroup.position.set(0, 0, -6.35); keeperGroup.rotation.set(0, 0, 0); }
+      if (keeperRig) { keeperRig.root.position.set(0, 0, -6.35); keeperRig.root.rotation.set(0, 0, 0); }
+      if (shooterRig) { shooterRig.root.position.set(-0.65, 0, 4.9); shooterRig.hips.rotation.set(0, 0, 0); }
       document.getElementById('shoot3dBtn').disabled = false;
       document.getElementById('penaltyStatus').textContent = 'Yeni seri! 1. Yön seç · 2. Şut Çek';
       renderShotDots3D();
@@ -1094,7 +1177,6 @@
       if (shootingAnim) return;
       if (shotHistory.length >= 5) { reset3dSeries(); return; }
       initPenalty3D();
-      playKickSound();
       shootingAnim = true;
       document.getElementById('shoot3dBtn').disabled = true;
 
@@ -1108,14 +1190,14 @@
         ? new THREE.Vector3(target.x * 1.4, 7.2, -10.5)
         : new THREE.Vector3(target.x, target.y, target.z);
 
-      const diveTilt = keeperDir.includes('left') ? 0.9 : keeperDir.includes('right') ? -0.9 : 0;
+      const diveTilt = keeperDir.includes('left') ? 1.05 : keeperDir.includes('right') ? -1.05 : 0;
 
-      animTarget = {
-        t: 0,
+      shotSequence = {
+        t: 0, kicked: false,
         ballStart: new THREE.Vector3(0, 0.29, 2.3),
         ballEnd,
         keeperStart: new THREE.Vector3(0, 0, -6.35),
-        keeperEnd: new THREE.Vector3(keeperTarget.x * 0.88, keeperTarget.y > 1.4 ? 0.55 : 0, -6.35),
+        keeperEnd: new THREE.Vector3(keeperTarget.x * 0.88, keeperTarget.y > 1.4 ? 0.5 : 0, -6.35),
         diveTilt,
         arcBoost: skiedOut ? 2.6 : (powerVal > 55 ? 0.72 : 1.3)
       };
@@ -1127,7 +1209,7 @@
           document.getElementById('penaltyStatus').textContent = '🚀 Fazla güç bastın, top tribüne uçtu! (0 P)';
         } else if (keeperDir === selectedDir && powerVal < 68) {
           playCrowdReaction('miss');
-          document.getElementById('penaltyStatus').textContent = '🧤 Kaleci köşeyi bildi ve kurtardı! (0 P)';
+          document.getElementById('penaltyStatus').textContent = '🧤 Kaleci diz kırıp köşeye atladı ve kurtardı! (0 P)';
         } else {
           outcome = 'goal';
           goalFlashTimer = 1.4;
@@ -1139,12 +1221,17 @@
         renderShotDots3D();
 
         setTimeout(() => {
-          shootingAnim = false; animTarget = null;
+          shootingAnim = false; shotSequence = null;
           ball3d.position.set(0, 0.29, 2.3); ball3d.rotation.set(0, 0, 0);
-          keeperGroup.position.set(0, 0, -6.35); keeperGroup.rotation.set(0, 0, 0);
+          keeperRig.root.position.set(0, 0, -6.35); keeperRig.root.rotation.set(0, 0, 0);
+          shooterRig.root.position.set(-0.65, 0, 4.9); shooterRig.hips.rotation.set(0, 0, 0);
+          shooterRig.legL.root.rotation.set(0, 0, 0); shooterRig.legR.root.rotation.set(0, 0, 0);
+          shooterRig.legL.joint.rotation.set(0, 0, 0); shooterRig.legR.joint.rotation.set(0, 0, 0);
+          const pill = document.getElementById('cameraPhasePill');
+          if (pill) pill.textContent = '👁️ VURAN GÖZÜNDEN';
           document.getElementById('shoot3dBtn').disabled = false;
         }, 720);
-      }, 950);
+      }, 2400);
     }
 
     /* LİG & HABERLER */
