@@ -405,13 +405,14 @@
           <span>⚽ 3D POV Stadyum Penaltı Arenası</span>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <span id="penaltyStatus" style="font-size:0.85rem; color:var(--neon-yellow);">1. Yön seç · 2. Güç barında Şut Çek</span>
+            <button id="camModeBtn" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="toggleCamMode()">📷 Kamera: Gözünden</button>
             <button id="crowdAudioBtn" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="toggleCrowdAudio()">📢 Tribün Sesi: Açık</button>
           </div>
         </div>
 
         <div class="penalty-3d-wrap" id="penalty3dStage">
           <div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div>
-          <div class="camera-phase-pill" id="cameraPhasePill">👁️ VURAN GÖZÜNDEN</div>
+          <div class="camera-phase-pill" id="cameraPhasePill">👁️ TAM GÖZÜNDEN</div>
         </div>
 
         <div class="penalty-controls-panel">
@@ -820,6 +821,7 @@
 
     /* 3D POV STADYUM & EKLEMLİ KARAKTERLER */
     let selectedDir = 'center';
+    let camMode = 'pov'; // 'pov' | 'over'
     let shotHistory = [];
     let powerVal = 0, powerDir = 1, shootingAnim = false;
     let scene3d, camera3d, renderer3d, ball3d;
@@ -834,6 +836,19 @@
       'bottom-right': { x: 2.4, y: 0.55, z: -6.8 },
       'top-right': { x: 2.4, y: 1.9, z: -6.8 }
     };
+
+    function toggleCamMode() {
+      camMode = camMode === 'pov' ? 'over' : 'pov';
+      const btn = document.getElementById('camModeBtn');
+      const pill = document.getElementById('cameraPhasePill');
+      if (camMode === 'pov') {
+        btn.textContent = '📷 Kamera: Gözünden';
+        if (pill && !shootingAnim) pill.textContent = '👁️ TAM GÖZÜNDEN';
+      } else {
+        btn.textContent = '📷 Kamera: Arka Üstten';
+        if (pill && !shootingAnim) pill.textContent = '🎥 ARKA ÜSTTEN';
+      }
+    }
 
     function createSoccerBallTexture() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
@@ -939,11 +954,11 @@
       scene3d.background = new THREE.Color(0x040d1d);
       scene3d.fog = new THREE.FogExp2(0x040d1d, 0.016);
 
-      camera3d = new THREE.PerspectiveCamera(54, w / h, 0.1, 140);
+      camera3d = new THREE.PerspectiveCamera(58, w / h, 0.1, 140);
       renderer3d = new THREE.WebGLRenderer({ antialias: true });
       renderer3d.setSize(w, h);
       renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div><div class="camera-phase-pill" id="cameraPhasePill">👁️ VURAN GÖZÜNDEN</div>`;
+      host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div><div class="camera-phase-pill" id="cameraPhasePill">${camMode === 'pov' ? '👁️ TAM GÖZÜNDEN' : '🎥 ARKA ÜSTTEN'}</div>`;
       host.appendChild(renderer3d.domElement);
 
       scene3d.add(new THREE.HemisphereLight(0x93c5fd, 0x0f3b1e, 1.2));
@@ -953,7 +968,6 @@
       spot2.position.set(11, 19, 3);
       scene3d.add(spot1, spot2);
 
-      // Saha
       const pitch = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 }));
       pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0, -1);
       scene3d.add(pitch);
@@ -962,14 +976,12 @@
       goalLine.rotation.x = -Math.PI / 2; goalLine.position.set(0, 0.02, -6.8);
       scene3d.add(goalLine);
 
-      // Reklam panoları
       const ad1 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.78), new THREE.MeshBasicMaterial({ map: createAdBoardTexture('EFOOTBALL 7/B', '#ffe600', '#050a18') }));
       ad1.position.set(-6.4, 0.4, -7.2);
       const ad2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.78), new THREE.MeshBasicMaterial({ map: createAdBoardTexture('FATİH SULTAN MEHMET FC', '#0a142e', '#00e5ff') }));
       ad2.position.set(6.4, 0.4, -7.2);
       scene3d.add(ad1, ad2);
 
-      // Kale & ağ
       const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.25 });
       const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.75, 18), postMat);
       leftPost.position.set(-3.7, 1.375, -6.8);
@@ -985,7 +997,6 @@
         scene3d.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), netMat));
       }
 
-      // Taraftarlar (Gövde + Kafa InstancedMesh)
       const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
       const palette = [0xffe600, 0x00e5ff, 0xff3b5c, 0x00e676, 0xf8fafc, 0xf59e0b, 0xa855f7];
       crowdFans = [];
@@ -1018,7 +1029,6 @@
       });
       scene3d.add(crowdBodies, crowdHeads);
 
-      // Eklemli Kaleci & Eklemli Şutçu
       keeperRig = buildPlayerRig(0xff3b5c, 0x0f172a, 0xffe600, true);
       keeperRig.root.position.set(0, 0, -6.35);
       scene3d.add(keeperRig.root);
@@ -1028,7 +1038,6 @@
       shooterRig.root.rotation.y = Math.PI;
       scene3d.add(shooterRig.root);
 
-      // Top
       ball3d = new THREE.Mesh(
         new THREE.SphereGeometry(0.29, 24, 24),
         new THREE.MeshStandardMaterial({ map: createSoccerBallTexture(), roughness: 0.35 })
@@ -1037,15 +1046,41 @@
       scene3d.add(ball3d);
 
       const tmpObj = new THREE.Object3D();
-      const camPos = new THREE.Vector3(0, 2.35, 6.2);
+      const camPos = new THREE.Vector3(0, 2.58, 5.02);
       const camLook = new THREE.Vector3(0, 1.35, -6.8);
+
+      function getDesiredCamera(sp, isKickFollow, pVal) {
+        if (camMode === 'over') {
+          if (isKickFollow) {
+            return {
+              pos: new THREE.Vector3(sp.x * 0.45, 3.65, 4.6 - pVal * 2.2),
+              look: ball3d.position.clone()
+            };
+          }
+          return {
+            pos: new THREE.Vector3(sp.x * 0.5, 4.2, sp.z + 3.4),
+            look: new THREE.Vector3(0, 1.3, -6.8)
+          };
+        }
+
+        // Tam gözünden (POV): kafanın tam göz hizasında
+        if (isKickFollow) {
+          return {
+            pos: new THREE.Vector3(sp.x * 0.25, 2.35, 3.6 - pVal * 2.8),
+            look: ball3d.position.clone()
+          };
+        }
+        return {
+          pos: new THREE.Vector3(sp.x, 2.58, sp.z + 0.12),
+          look: ball3d.position.clone()
+        };
+      }
 
       function renderLoop() {
         requestAnimationFrame(renderLoop);
         clockTime += 0.045;
         crowdExcitement = Math.max(1.0, crowdExcitement - 0.015);
 
-        // Taraftar gövde + kafa zıplaması
         for (let i = 0; i < crowdCount; i++) {
           const f = crowdFans[i];
           const bounce = Math.abs(Math.sin(clockTime * (1.8 * crowdExcitement) + f.phase)) * 0.26 * crowdExcitement;
@@ -1066,7 +1101,6 @@
           if (needle) needle.style.left = `calc(${powerVal}% - 5px)`;
           if (readout) readout.textContent = `${Math.round(powerVal)}%`;
 
-          // Kaleci beklerken dizleriyle hafif çömelip yaylanır
           const squat = Math.sin(clockTime * 2.4) * 0.08 + 0.14;
           keeperRig.hips.position.y = 0.88 - squat;
           keeperRig.legL.joint.rotation.x = 0.34;
@@ -1074,10 +1108,9 @@
           keeperRig.armL.root.rotation.z = 0.35;
           keeperRig.armR.root.rotation.z = -0.35;
 
-          // Vuran kişinin gözünden (omuz üstü POV)
-          const sp = shooterRig.root.position;
-          camPos.lerp(new THREE.Vector3(sp.x, 2.52, sp.z + 0.85), 0.12);
-          camLook.lerp(ball3d.position, 0.14);
+          const desired = getDesiredCamera(shooterRig.root.position, false, 0);
+          camPos.lerp(desired.pos, 0.18);
+          camLook.lerp(desired.look, 0.22);
           camera3d.position.copy(camPos);
           camera3d.lookAt(camLook);
         } else if (shotSequence) {
@@ -1086,16 +1119,15 @@
           const pill = document.getElementById('cameraPhasePill');
 
           if (t < 0.28) {
-            // 1. Geriye doğru gerilme
             const p = t / 0.28;
             if (pill) pill.textContent = '🔙 GERİLİYOR';
             shooterRig.root.position.z = THREE.MathUtils.lerp(4.9, 6.4, p);
             shooterRig.hips.rotation.x = -0.26 * p;
             shooterRig.armR.root.rotation.x = -0.9 * p;
-            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x, 2.58, shooterRig.root.position.z + 0.8), 0.18);
-            camLook.lerp(ball3d.position, 0.18);
+            const desired = getDesiredCamera(shooterRig.root.position, false, 0);
+            camPos.lerp(desired.pos, 0.24);
+            camLook.lerp(desired.look, 0.24);
           } else if (t < 0.56) {
-            // 2. Koşarak topa yaklaşma
             const p = (t - 0.28) / 0.28;
             if (pill) pill.textContent = '🏃 KOŞUYOR';
             shooterRig.root.position.z = THREE.MathUtils.lerp(6.4, 2.85, p);
@@ -1106,10 +1138,10 @@
             shooterRig.legL.joint.rotation.x = Math.max(0, -stride) * 0.85;
             shooterRig.legR.joint.rotation.x = Math.max(0, stride) * 0.85;
             shooterRig.hips.rotation.x = 0.22;
-            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x, 2.48, shooterRig.root.position.z + 0.55), 0.2);
-            camLook.lerp(ball3d.position, 0.22);
+            const desired = getDesiredCamera(shooterRig.root.position, false, 0);
+            camPos.lerp(desired.pos, 0.25);
+            camLook.lerp(desired.look, 0.26);
           } else {
-            // 3. Vuruş & topu gözle takip + kaleci diz kırıp köşeye atlama
             const p = Math.min(1, (t - 0.56) / 0.44);
             if (!shotSequence.kicked) { shotSequence.kicked = true; playKickSound(); }
             if (pill) pill.textContent = '👁️ TOPU TAKİP EDİYOR';
@@ -1122,7 +1154,6 @@
             ball3d.position.y += arc;
             ball3d.rotation.x += 0.45; ball3d.rotation.y += 0.25;
 
-            // Kaleci çömelerek köşeye atlar
             keeperRig.root.position.lerpVectors(shotSequence.keeperStart, shotSequence.keeperEnd, p);
             keeperRig.hips.position.y = THREE.MathUtils.lerp(0.74, 0.46, p);
             keeperRig.legL.joint.rotation.x = 0.95 * p;
@@ -1131,8 +1162,9 @@
             keeperRig.armL.joint.rotation.z = 0.65 * p;
             keeperRig.armR.joint.rotation.z = -0.65 * p;
 
-            camPos.lerp(new THREE.Vector3(shooterRig.root.position.x * 0.6, 2.25, 4.4 - p * 1.4), 0.14);
-            camLook.lerp(ball3d.position, 0.28);
+            const desired = getDesiredCamera(shooterRig.root.position, true, p);
+            camPos.lerp(desired.pos, 0.22);
+            camLook.lerp(desired.look, 0.34);
           }
 
           camera3d.position.copy(camPos);
@@ -1228,7 +1260,7 @@
           shooterRig.legL.root.rotation.set(0, 0, 0); shooterRig.legR.root.rotation.set(0, 0, 0);
           shooterRig.legL.joint.rotation.set(0, 0, 0); shooterRig.legR.joint.rotation.set(0, 0, 0);
           const pill = document.getElementById('cameraPhasePill');
-          if (pill) pill.textContent = '👁️ VURAN GÖZÜNDEN';
+          if (pill) pill.textContent = camMode === 'pov' ? '👁️ TAM GÖZÜNDEN' : '🎥 ARKA ÜSTTEN';
           document.getElementById('shoot3dBtn').disabled = false;
         }, 720);
       }, 2400);
