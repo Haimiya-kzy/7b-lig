@@ -199,9 +199,7 @@
       <div class="card">
         <div class="card-title">
           <span>Canlı Puan Tablosu &amp; Form</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-cyan" onclick="downloadStandingsPoster()">🖼️ Afiş / PNG İndir</button>
-          </div>
+          <button class="btn btn-cyan" onclick="downloadStandingsPoster()">🖼️ Afiş / PNG İndir</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -320,7 +318,7 @@
         </div>
 
         <div class="penalty-3d-wrap" id="penalty3dStage">
-          <div class="stadium-banner">🏟️ 7/B ARENA</div>
+          <div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div>
           <div class="camera-phase-pill" id="cameraPhasePill">👁️ TAM GÖZÜNDEN</div>
         </div>
 
@@ -528,7 +526,7 @@
       fixtures.forEach(f=>{ if(f.hs!==''&&f.as!==''){ const hs=+f.hs,as=+f.as; played++; st[f.home].o++;st[f.away].o++;st[f.home].a+=hs;st[f.home].y+=as;st[f.away].a+=as;st[f.away].y+=hs;
         if(hs>as){st[f.home].g++;st[f.home].p+=3;st[f.home].form.push('G');st[f.away].m++;st[f.away].form.push('M');}
         else if(as>hs){st[f.away].g++;st[f.away].p+=3;st[f.away].form.push('G');st[f.home].m++;st[f.home].form.push('M');}
-        else{st[f.home].b++;st[f.away].b++;st[f.home].p++;st[f.away].p++;st[f.home].form.push('B');st[f.away].form.push('B');}
+        else{st[f.home].b++;st[f.home].p++;st[f.away].b++;st[f.away].p++;st[f.home].form.push('B');st[f.away].form.push('B');}
       }});
       const list = Object.values(st).map(s=>({...s,av:s.a-s.y})).sort((a,b)=>(b.p-a.p)||(b.av-a.av)||(b.a-a.a));
       document.getElementById('statLeader').textContent = played ? list[0].name : '-';
@@ -667,67 +665,231 @@
       document.getElementById('mutedUsersList').innerHTML = mutedUsers.map(u=>`<div class="staff-item"><span>${u}</span><button class="btn btn-outline" onclick="mutedUsers=mutedUsers.filter(x=>x!=='${u}');saveJSON('ef7b_muted',mutedUsers);renderStaffPanel();">Aç</button></div>`).join('') || '-';
     }
 
-    /* 3D PENALTI + DÜELLO + DİREK + REPLAY */
-    let selectedDir='center', camMode='pov', duelMode=false, duelTurn='shooter', shotHistory=[], replayBuffer=[], powerVal=0, powerDir=1, shootingAnim=false;
-    let scene3d, camera3d, renderer3d, ball3d, keeperRig, shooterRig, shotSequence=null;
-    const DIR_COORDS = {'top-left':{x:-2.4,y:1.9,z:-6.8},'bottom-left':{x:-2.4,y:0.55,z:-6.8},'center':{x:0,y:1.25,z:-6.8},'bottom-right':{x:2.4,y:0.55,z:-6.8},'top-right':{x:2.4,y:1.9,z:-6.8}};
-    function toggleCamMode(){ camMode=camMode==='pov'?'over':'pov'; document.getElementById('camModeBtn').textContent=camMode==='pov'?'📷 Gözünden':'📷 Arka Üstten'; }
-    function toggleDuelMode(){ duelMode=!duelMode; duelTurn='shooter'; document.getElementById('duelModeBtn').textContent=duelMode?'⚔️ Mod: Düello':'⚔️ Mod: Tekli'; }
-    function buildRig(j,s,k){ const g=new THREE.Group(); const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.3,0.9,12),new THREE.MeshStandardMaterial({color:j})); torso.position.y=1.25; const head=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,12),new THREE.MeshStandardMaterial({color:0xf1c27d})); head.position.y=1.95; g.add(torso,head); return g; }
-    function initPenalty3D(){
-      const host=document.getElementById('penalty3dStage'); if(!host||!window.THREE||renderer3d)return;
-      scene3d=new THREE.Scene(); scene3d.background=new THREE.Color(0x040d1d);
-      camera3d=new THREE.PerspectiveCamera(58,(host.clientWidth||800)/420,0.1,120);
-      renderer3d=new THREE.WebGLRenderer({antialias:true}); renderer3d.setSize(host.clientWidth||800,420);
-      host.innerHTML=`<div class="stadium-banner">🏟️ 7/B ARENA</div><div class="camera-phase-pill" id="cameraPhasePill">👁️ TAM GÖZÜNDEN</div>`; host.appendChild(renderer3d.domElement);
-      scene3d.add(new THREE.HemisphereLight(0x93c5fd,0x0f3b1e,1.3));
-      const pitch=new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color:0x15803d})); pitch.rotation.x=-Math.PI/2; scene3d.add(pitch);
-      const pm=new THREE.MeshStandardMaterial({color:0xffffff});
-      const lp=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,2.75,14),pm); lp.position.set(-3.7,1.375,-6.8);
-      const rp=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,2.75,14),pm); rp.position.set(3.7,1.375,-6.8);
-      const cb=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,7.52,14),pm); cb.rotation.z=Math.PI/2; cb.position.set(0,2.75,-6.8);
-      scene3d.add(lp,rp,cb);
-      keeperRig=buildRig(0xff3b5c,0x0f172a,true); keeperRig.position.set(0,0,-6.35); scene3d.add(keeperRig);
-      shooterRig=buildRig(0x00e5ff,0x0a142e,false); shooterRig.position.set(-0.6,0,4.9); scene3d.add(shooterRig);
-      ball3d=new THREE.Mesh(new THREE.SphereGeometry(0.29,18,18),new THREE.MeshStandardMaterial({color:0xffffff})); ball3d.position.set(0,0.29,2.3); scene3d.add(ball3d);
-      const cp=new THREE.Vector3(0,2.55,5.0);
-      (function loop(){
-        requestAnimationFrame(loop);
-        if(!shootingAnim){ powerVal+=powerDir*1.7; if(powerVal>=100){powerVal=100;powerDir=-1;} if(powerVal<=0){powerVal=0;powerDir=1;}
-          const n=document.getElementById('powerNeedle'),r=document.getElementById('powerReadout'); if(n)n.style.left=`calc(${powerVal}% - 5px)`; if(r)r.textContent=`${Math.round(powerVal)}%`;
-          cp.lerp(camMode==='pov'?new THREE.Vector3(-0.6,2.55,5.0):new THREE.Vector3(0,4.2,8.2),0.15); camera3d.position.copy(cp); camera3d.lookAt(ball3d.position);
-        } else if(shotSequence){
-          shotSequence.t+=0.025; const p=Math.min(1,shotSequence.t);
-          ball3d.position.lerpVectors(shotSequence.a,shotSequence.b,p); ball3d.position.y+=Math.sin(p*Math.PI)*1.1;
-          keeperRig.position.x=THREE.MathUtils.lerp(0,shotSequence.kx,p);
-          camera3d.position.lerp(new THREE.Vector3(0,2.4,3.5-p*1.8),0.2); camera3d.lookAt(ball3d.position);
+    /* 3D PENALTI — ONARILMIŞ POV / ARKA ÜSTTEN / DÜELLO / REPLAY */
+    let selectedDir = 'center', camMode = 'pov', duelMode = false, duelTurn = 'shooter';
+    let shotHistory = [], lastShotRecord = null, powerVal = 0, powerDir = 1, shootingAnim = false;
+    let shotTimerId = null, cleanupTimerId = null;
+    let scene3d, camera3d, renderer3d, ball3d, keeperRig, shooterRig, shotSequence = null;
+    let crowdBodies = null, crowdCount = 0, clockTime = 0, goalFlash = 0, spotL = null, spotR = null;
+
+    const DIR_COORDS = {
+      'top-left':     { x: -2.55, y: 2.05, z: -6.8 },
+      'bottom-left':  { x: -2.55, y: 0.55, z: -6.8 },
+      'center':       { x: 0.0,   y: 1.30, z: -6.8 },
+      'bottom-right': { x: 2.55,  y: 0.55, z: -6.8 },
+      'top-right':    { x: 2.55,  y: 2.05, z: -6.8 }
+    };
+
+    function setPhasePill(text) {
+      const el = document.getElementById('cameraPhasePill');
+      if (el) el.textContent = text;
+    }
+    function toggleCamMode() {
+      camMode = camMode === 'pov' ? 'over' : 'pov';
+      const btn = document.getElementById('camModeBtn');
+      if (btn) btn.textContent = camMode === 'pov' ? '📷 Gözünden' : '📷 Arka Üstten';
+      if (!shootingAnim) setPhasePill(camMode === 'pov' ? '👁️ TAM GÖZÜNDEN' : '🎥 ARKA ÜSTTEN');
+    }
+    function toggleDuelMode() {
+      duelMode = !duelMode; duelTurn = 'shooter';
+      const btn = document.getElementById('duelModeBtn');
+      if (btn) btn.textContent = duelMode ? '⚔️ Mod: Düello (Sen Kaleci)' : '⚔️ Mod: Tekli';
+      const st = document.getElementById('penaltyStatus');
+      if (st) st.textContent = duelMode ? 'Düello: 1. Şut Sen · 2. Kale Sen' : '1. Yön seç · 2. Şut Çek';
+    }
+    function buildLimb(upperLen, lowerLen, shirtMat, skinMat, tipMat, isArm) {
+      const root = new THREE.Group();
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(isArm ? 0.075 : 0.115, isArm ? 0.065 : 0.095, upperLen, 10), shirtMat);
+      upper.position.y = -upperLen / 2; root.add(upper);
+      const joint = new THREE.Group(); joint.position.y = -upperLen;
+      joint.add(new THREE.Mesh(new THREE.SphereGeometry(isArm ? 0.08 : 0.11, 10, 10), skinMat));
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(isArm ? 0.065 : 0.095, isArm ? 0.05 : 0.075, lowerLen, 10), skinMat);
+      lower.position.y = -lowerLen / 2; joint.add(lower);
+      const tip = new THREE.Mesh(isArm ? new THREE.SphereGeometry(0.13, 10, 10) : new THREE.BoxGeometry(0.19, 0.13, 0.34), tipMat);
+      tip.position.set(0, -lowerLen - 0.04, isArm ? 0 : 0.08); joint.add(tip);
+      root.add(joint); return { root, joint };
+    }
+    function buildJointedRig(jerseyHex, shortsHex, tipHex, isKeeper) {
+      const root = new THREE.Group();
+      const jerseyMat = new THREE.MeshStandardMaterial({ color: jerseyHex, roughness: 0.45 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: shortsHex, roughness: 0.65 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+      const tipMat = new THREE.MeshStandardMaterial({ color: tipHex, roughness: 0.35 });
+      const hips = new THREE.Group(); hips.position.y = 0.88; root.add(hips);
+      hips.add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.32, 12), shortsMat));
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.68, 12), jerseyMat); torso.position.y = 0.46; hips.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), skinMat); head.position.y = 1.14; hips.add(head);
+      const armL = buildLimb(0.33, 0.31, jerseyMat, skinMat, tipMat, true); armL.root.position.set(-0.42, 0.72, 0);
+      const armR = buildLimb(0.33, 0.31, jerseyMat, skinMat, tipMat, true); armR.root.position.set(0.42, 0.72, 0);
+      const legL = buildLimb(0.44, 0.44, shortsMat, skinMat, tipMat, false); legL.root.position.set(-0.18, -0.06, 0);
+      const legR = buildLimb(0.44, 0.44, shortsMat, skinMat, tipMat, false); legR.root.position.set(0.18, -0.06, 0);
+      hips.add(armL.root, armR.root, legL.root, legR.root);
+      return { root, hips, armL, armR, legL, legR, isKeeper };
+    }
+    function resetRigsToIdle() {
+      if (ball3d) { ball3d.position.set(0, 0.29, 2.3); ball3d.rotation.set(0, 0, 0); }
+      if (keeperRig) {
+        keeperRig.root.position.set(0, 0, -6.35); keeperRig.root.rotation.set(0, 0, 0); keeperRig.hips.position.y = 0.88;
+        keeperRig.armL.root.rotation.set(0,0,0); keeperRig.armR.root.rotation.set(0,0,0);
+        keeperRig.legL.joint.rotation.set(0,0,0); keeperRig.legR.joint.rotation.set(0,0,0);
+      }
+      if (shooterRig) {
+        shooterRig.root.position.set(-0.55, 0, 4.95); shooterRig.root.rotation.y = Math.PI;
+        shooterRig.hips.position.set(0, 0.88, 0); shooterRig.hips.rotation.set(0, 0, 0);
+        shooterRig.armL.root.rotation.set(0,0,0); shooterRig.armR.root.rotation.set(0,0,0);
+        shooterRig.legL.root.rotation.set(0,0,0); shooterRig.legR.root.rotation.set(0,0,0);
+        shooterRig.legL.joint.rotation.set(0,0,0); shooterRig.legR.joint.rotation.set(0,0,0);
+      }
+    }
+    function initPenalty3D() {
+      const host = document.getElementById('penalty3dStage');
+      if (!host || !window.THREE) return;
+      const w = Math.max(320, host.clientWidth || 800);
+      const h = host.clientHeight || 420;
+      if (renderer3d) {
+        renderer3d.setSize(w, h); camera3d.aspect = w / h; camera3d.updateProjectionMatrix(); return;
+      }
+      scene3d = new THREE.Scene(); scene3d.background = new THREE.Color(0x040d1d); scene3d.fog = new THREE.FogExp2(0x040d1d, 0.015);
+      camera3d = new THREE.PerspectiveCamera(60, w / h, 0.1, 140);
+      renderer3d = new THREE.WebGLRenderer({ antialias: true });
+      renderer3d.setSize(w, h); renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div><div class="camera-phase-pill" id="cameraPhasePill">${camMode === 'pov' ? '👁️ TAM GÖZÜNDEN' : '🎥 ARKA ÜSTTEN'}</div>`;
+      host.appendChild(renderer3d.domElement);
+
+      scene3d.add(new THREE.HemisphereLight(0x93c5fd, 0x0f3b1e, 1.25));
+      spotL = new THREE.SpotLight(0xfffbeb, 48, 55, Math.PI / 4, 0.55); spotL.position.set(-10, 18, 2);
+      spotR = new THREE.SpotLight(0xbae6fd, 48, 55, Math.PI / 4, 0.55); spotR.position.set(10, 18, 2);
+      scene3d.add(spotL, spotR);
+
+      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 }));
+      pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0, -1); scene3d.add(pitch);
+
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+      const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.75, 16), postMat); lp.position.set(-3.7, 1.375, -6.8);
+      const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.75, 16), postMat); rp.position.set(3.7, 1.375, -6.8);
+      const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7.52, 16), postMat); cb.rotation.z = Math.PI / 2; cb.position.set(0, 2.75, -6.8);
+      scene3d.add(lp, rp, cb);
+
+      const netMat = new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.42 });
+      for (let x = -3.6; x <= 3.6; x += 0.5) {
+        scene3d.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x,0,-6.8), new THREE.Vector3(x,2.75,-6.8), new THREE.Vector3(x,2.75,-8.5), new THREE.Vector3(x,0,-8.5)
+        ]), netMat));
+      }
+
+      const fans = [], palette = [0xffe600, 0x00e5ff, 0xff3b5c, 0x00e676, 0xf8fafc, 0xa855f7];
+      for (let t = 0; t < 4; t++) {
+        const y = 1.6 + t * 1.45, z = -10.8 - t * 1.5;
+        for (let x = -11.5; x <= 11.5; x += 1.15) fans.push({ x, baseY: y, z, phase: Math.random() * Math.PI * 2, color: new THREE.Color(palette[Math.floor(Math.random() * palette.length)]) });
+      }
+      crowdCount = fans.length;
+      crowdBodies = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.21, 0.58, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 }), crowdCount);
+      const dummy = new THREE.Object3D();
+      fans.forEach((f, i) => { dummy.position.set(f.x, f.baseY, f.z); dummy.updateMatrix(); crowdBodies.setMatrixAt(i, dummy.matrix); crowdBodies.setColorAt(i, f.color); });
+      scene3d.add(crowdBodies);
+
+      keeperRig = buildJointedRig(0xff3b5c, 0x0f172a, 0xffe600, true);
+      shooterRig = buildJointedRig(0x00e5ff, 0x0a142e, 0xffe600, false);
+      ball3d = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 20), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
+      scene3d.add(keeperRig.root, shooterRig.root, ball3d);
+      resetRigsToIdle();
+
+      const camPos = new THREE.Vector3(-0.55, 2.48, 5.08), camLook = new THREE.Vector3(0, 1.35, -6.8);
+      function computeCamera(sp, isFollow, p) {
+        if (camMode === 'over') {
+          return isFollow
+            ? { pos: new THREE.Vector3(sp.x * 0.4, 3.8, 4.4 - p * 2.4), look: ball3d.position.clone() }
+            : { pos: new THREE.Vector3(sp.x * 0.4, 4.35, sp.z + 3.4), look: new THREE.Vector3(0, 1.35, -6.8) };
         }
-        renderer3d.render(scene3d,camera3d);
-      })();
+        return isFollow
+          ? { pos: new THREE.Vector3(sp.x * 0.2, 2.25, 3.4 - p * 2.8), look: ball3d.position.clone() }
+          : { pos: new THREE.Vector3(sp.x, 2.48, sp.z + 0.14), look: ball3d.position.clone() };
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        clockTime += 0.045;
+        if (crowdBodies) {
+          for (let i = 0; i < crowdCount; i++) {
+            const f = fans[i], b = Math.abs(Math.sin(clockTime * 2.2 + f.phase)) * 0.24;
+            dummy.position.set(f.x, f.baseY + b, f.z); dummy.updateMatrix(); crowdBodies.setMatrixAt(i, dummy.matrix);
+          }
+          crowdBodies.instanceMatrix.needsUpdate = true;
+        }
+        if (!shootingAnim) {
+          powerVal += powerDir * 1.65; if (powerVal >= 100) { powerVal = 100; powerDir = -1; } if (powerVal <= 0) { powerVal = 0; powerDir = 1; }
+          const n = document.getElementById('powerNeedle'), r = document.getElementById('powerReadout');
+          if (n) n.style.left = `calc(${powerVal}% - 5px)`; if (r) r.textContent = `${Math.round(powerVal)}%`;
+          const c = computeCamera(shooterRig.root.position, false, 0);
+          camPos.lerp(c.pos, 0.18); camLook.lerp(c.look, 0.22);
+        } else if (shotSequence) {
+          shotSequence.t = Math.min(1, shotSequence.t + 0.014);
+          const t = shotSequence.t;
+          if (t < 0.26) {
+            const p = t / 0.26; shooterRig.root.position.z = THREE.MathUtils.lerp(4.95, 6.45, p); shooterRig.hips.rotation.x = -0.24 * p;
+            const c = computeCamera(shooterRig.root.position, false, 0); camPos.lerp(c.pos, 0.24); camLook.lerp(c.look, 0.25);
+          } else if (t < 0.56) {
+            const p = (t - 0.26) / 0.30;
+            shooterRig.root.position.z = THREE.MathUtils.lerp(6.45, 2.85, p); shooterRig.root.position.x = THREE.MathUtils.lerp(-0.55, -0.2, p);
+            const s = Math.sin(p * Math.PI * 4);
+            shooterRig.legL.root.rotation.x = s * 0.72; shooterRig.legR.root.rotation.x = -s * 0.72;
+            const c = computeCamera(shooterRig.root.position, false, 0); camPos.lerp(c.pos, 0.25); camLook.lerp(c.look, 0.26);
+          } else {
+            const p = (t - 0.56) / 0.44;
+            if (!shotSequence.kicked) { shotSequence.kicked = true; playSound('kick'); }
+            ball3d.position.lerpVectors(shotSequence.a, shotSequence.b, p); ball3d.position.y += Math.sin(p * Math.PI) * shotSequence.arc; ball3d.rotation.x += 0.42;
+            keeperRig.root.position.x = THREE.MathUtils.lerp(0, shotSequence.kx, p); keeperRig.root.rotation.z = shotSequence.tilt * p;
+            keeperRig.armL.root.rotation.z = 0.65 * p; keeperRig.armR.root.rotation.z = -0.65 * p;
+            const c = computeCamera(shooterRig.root.position, true, p); camPos.lerp(c.pos, 0.22); camLook.lerp(c.look, 0.32);
+          }
+        }
+        camera3d.position.copy(camPos); camera3d.lookAt(camLook);
+        if (goalFlash > 0) { goalFlash -= 0.04; const b = 48 + Math.sin(clockTime * 10) * 26; if (spotL) spotL.intensity = b; if (spotR) spotR.intensity = b; }
+        else { if (spotL) spotL.intensity = 48; if (spotR) spotR.intensity = 48; }
+        renderer3d.render(scene3d, camera3d);
+      }
+      animate();
     }
-    function selectDirection(d,b){if(b.disabled)return;selectedDir=d;document.querySelectorAll('.dir-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');}
-    function renderShotDots(){document.getElementById('shotDots').innerHTML=[0,1,2,3,4].map(i=>`<div class="shot-dot ${shotHistory[i]||''}">${shotHistory[i]==='goal'?'✓':shotHistory[i]==='miss'?'✕':i+1}</div>`).join('');}
-    function reset3dSeries(){shotHistory=[];shootingAnim=false;shotSequence=null;if(ball3d)ball3d.position.set(0,0.29,2.3);if(keeperRig)keeperRig.position.x=0;document.getElementById('shoot3dBtn').disabled=false;renderShotDots();}
-    function execute3dPenalty(){
-      if(shootingAnim)return; initPenalty3D(); shootingAnim=true; document.getElementById('shoot3dBtn').disabled=true;
-      const allowed=founderConfig.allowedDirs||Object.keys(DIR_COORDS);
-      const keeperDir = duelMode && duelTurn==='keeper' ? selectedDir : allowed[Math.floor(Math.random()*allowed.length)];
-      const t=DIR_COORDS[selectedDir]||DIR_COORDS.center, kt=DIR_COORDS[keeperDir]||DIR_COORDS.center;
-      const hitPost = Math.abs(t.x)>3.3 || (powerVal>80 && powerVal<86);
-      const skiedOut = powerVal>=86;
-      const endPos = skiedOut ? new THREE.Vector3(t.x*1.3,7,-10) : new THREE.Vector3(t.x,t.y,t.z);
-      replayBuffer = { a:new THREE.Vector3(0,0.29,2.3), b:endPos, kx:kt.x*0.85 };
-      shotSequence = { t:0, ...replayBuffer };
-      setTimeout(()=>{
-        if(hitPost){ playSound('post'); document.getElementById('penalty3dStage').classList.add('shake'); setTimeout(()=>document.getElementById('penalty3dStage').classList.remove('shake'),350); shotHistory.push('miss'); document.getElementById('penaltyStatus').textContent='🪵 Direkten döndü!'; }
-        else if(!skiedOut && !(keeperDir===selectedDir && powerVal<68)){ playSound('goal'); addPoints(5); missionProgress.goals++; if(missionProgress.goals>=3)unlockBadge('Golcü'); shotHistory.push('goal'); document.getElementById('penaltyStatus').textContent='⚽ GOOOL! +5 P'; }
-        else { shotHistory.push('miss'); document.getElementById('penaltyStatus').textContent='🧤 Kurtarıldı / Uçtu!'; }
-        if(duelMode) duelTurn = duelTurn==='shooter'?'keeper':'shooter';
-        saveJSON('ef7b_missions',missionProgress); renderShotDots(); renderMissions();
-        setTimeout(()=>{ shootingAnim=false; shotSequence=null; ball3d.position.set(0,0.29,2.3); keeperRig.position.x=0; document.getElementById('shoot3dBtn').disabled=false; },600);
-      },1300);
+    function selectDirection(d, b) { if (b.disabled) return; selectedDir = d; document.querySelectorAll('#directionBar .dir-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); }
+    function renderShotDots() { document.getElementById('shotDots').innerHTML = [0,1,2,3,4].map(i => `<div class="shot-dot ${shotHistory[i]||''}">${shotHistory[i]==='goal'?'✓':shotHistory[i]==='miss'?'✕':i+1}</div>`).join(''); }
+    function reset3dSeries() { clearTimeout(shotTimerId); clearTimeout(cleanupTimerId); shotHistory=[]; shootingAnim=false; shotSequence=null; resetRigsToIdle(); document.getElementById('shoot3dBtn').disabled=false; setPhasePill(camMode==='pov'?'👁️ TAM GÖZÜNDEN':'🎥 ARKA ÜSTTEN'); renderShotDots(); }
+    function execute3dPenalty() {
+      if (shootingAnim) return; if (shotHistory.length >= 5) { reset3dSeries(); return; }
+      initPenalty3D(); shootingAnim = true; const btn = document.getElementById('shoot3dBtn'); if (btn) btn.disabled = true; setPhasePill('🏃 ŞUT SEKANSI');
+      const allowed = (founderConfig.allowedDirs && founderConfig.allowedDirs.length) ? founderConfig.allowedDirs : Object.keys(DIR_COORDS);
+      const keeperDir = allowed[Math.floor(Math.random() * allowed.length)];
+      const target = DIR_COORDS[selectedDir] || DIR_COORDS.center, kTarget = DIR_COORDS[keeperDir] || DIR_COORDS.center;
+      const skiedOut = powerVal >= 86, hitPost = !skiedOut && powerVal >= 80 && powerVal < 86;
+      const endPos = skiedOut ? new THREE.Vector3(target.x * 1.35, 7.2, -10.5) : hitPost ? new THREE.Vector3(target.x * 1.15, 2.72, -6.8) : new THREE.Vector3(target.x, target.y, target.z);
+      const tilt = keeperDir.includes('left') ? 1.0 : keeperDir.includes('right') ? -1.0 : 0;
+      lastShotRecord = { a: new THREE.Vector3(0, 0.29, 2.3), b: endPos, kx: kTarget.x * 0.85, tilt, arc: skiedOut ? 2.4 : 1.15 };
+      shotSequence = { t: 0, kicked: false, ...lastShotRecord };
+
+      clearTimeout(shotTimerId);
+      shotTimerId = setTimeout(() => {
+        const stage = document.getElementById('penalty3dStage'), status = document.getElementById('penaltyStatus');
+        let outcome = 'miss';
+        if (duelMode && duelTurn === 'keeper') {
+          if (keeperDir === selectedDir) { playSound('post'); status.textContent = '🧤 Kurtardın! (+3 P)'; addPoints(3); } else status.textContent = '⚽ Gol yedin.';
+          duelTurn = 'shooter';
+        } else if (hitPost) {
+          playSound('post'); stage?.classList.add('shake'); setTimeout(() => stage?.classList.remove('shake'), 350); status.textContent = '🪵 Direkten döndü! (0 P)';
+        } else if (skiedOut) { status.textContent = '🚀 Top uçtu! (0 P)';
+        } else if (keeperDir === selectedDir && powerVal < 68) { status.textContent = '🧤 Kaleci kurtardı! (0 P)';
+        } else { outcome = 'goal'; goalFlash = 1.4; playSound('goal'); addPoints(5); missionProgress.goals++; if (missionProgress.goals >= 3) unlockBadge('Golcü'); saveJSON('ef7b_missions', missionProgress); status.textContent = '⚽ GOOOL! +5 P'; }
+        shotHistory.push(outcome); if (duelMode && outcome === 'goal') duelTurn = 'keeper';
+        renderShotDots(); renderMissions();
+        clearTimeout(cleanupTimerId);
+        cleanupTimerId = setTimeout(() => { shootingAnim = false; shotSequence = null; resetRigsToIdle(); setPhasePill(camMode==='pov'?'👁️ TAM GÖZÜNDEN':'🎥 ARKA ÜSTTEN'); if (btn) btn.disabled = false; }, 700);
+      }, 2200);
     }
-    function replayLastShot(){ if(!replayBuffer.a)return; shootingAnim=true; shotSequence={t:0,...replayBuffer}; document.getElementById('cameraPhasePill').textContent='🔁 REPLAY'; setTimeout(()=>{shootingAnim=false;shotSequence=null;ball3d.position.set(0,0.29,2.3);keeperRig.position.x=0;document.getElementById('cameraPhasePill').textContent='👁️ TAM GÖZÜNDEN';},1600); }
+    function replayLastShot() {
+      if (!lastShotRecord || shootingAnim) return;
+      initPenalty3D(); shootingAnim = true; const btn = document.getElementById('shoot3dBtn'); if (btn) btn.disabled = true;
+      setPhasePill('🔁 REPLAY'); resetRigsToIdle(); shotSequence = { t: 0.25, kicked: false, ...lastShotRecord };
+      clearTimeout(cleanupTimerId);
+      cleanupTimerId = setTimeout(() => { shootingAnim = false; shotSequence = null; resetRigsToIdle(); setPhasePill(camMode==='pov'?'👁️ TAM GÖZÜNDEN':'🎥 ARKA ÜSTTEN'); if (btn) btn.disabled = false; }, 1750);
+    }
 
     /* GÖREVLER & TEMALAR & KURUCU & AUTH */
     function renderMissions(){
@@ -797,7 +959,7 @@
       document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
       document.getElementById('tab-'+id).classList.add('active'); btn.classList.add('active');
-      if(id==='minigame')setTimeout(initPenalty3D,40);
+      if(id==='minigame')setTimeout(()=>{initPenalty3D();const h=document.getElementById('penalty3dStage');if(renderer3d&&h){renderer3d.setSize(h.clientWidth,420);camera3d.aspect=h.clientWidth/420;camera3d.updateProjectionMatrix();}},50);
       if(id==='founder'&&isFounder)renderFounderForm();
     }
     function renderAll(){applyConfigUI();renderStandings();renderFixtures();renderPlayoff();renderTransfers();renderChat();renderMissions();renderThemes();renderShotDots();updateUserBadge();}
