@@ -83,9 +83,11 @@
 
     .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
     .card-title { font-size: 1.1rem; font-weight: 900; color: var(--neon-cyan); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .rule-note { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 12px; }
+    .rule-note b { color: var(--neon-yellow); }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
     th, td { padding: 12px 8px; text-align: center; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
     th { color: var(--neon-yellow); font-size: 0.76rem; font-weight: 900; background: rgba(0,0,0,0.25); }
     td.team-col, th.team-col { text-align: left; }
@@ -101,8 +103,9 @@
 
     .week-block { margin-bottom: 18px; }
     .week-title { font-size: 0.9rem; font-weight: 900; color: var(--neon-yellow); margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
-    .match-row { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 12px; background: rgba(0,0,0,0.28); padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .match-row { display: grid; grid-template-columns: 1fr auto 1fr auto auto; align-items: center; gap: 12px; background: rgba(0,0,0,0.28); padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); }
     .score-input { width: 52px; height: 36px; text-align: center; background: var(--bg-panel); border: 1px solid var(--neon-cyan); color: #fff; font-weight: 900; border-radius: 7px; }
+    .wo-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--neon-yellow); font-weight: 700; cursor: pointer; }
 
     .pin-banner { background: color-mix(in srgb, var(--neon-yellow) 16%, transparent); border: 1px solid var(--neon-yellow); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 800; font-size: 0.9rem; }
     .chat-layout { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }
@@ -148,7 +151,11 @@
     .badge-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(255,230,0,0.14); border: 1px solid var(--neon-yellow); color: var(--neon-yellow); font-size: 0.78rem; font-weight: 800; margin: 3px; }
     .trophy-banner { text-align: center; padding: 18px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,230,0,0.2), rgba(0,229,255,0.12)); border: 2px solid var(--neon-yellow); margin-bottom: 14px; }
 
-    @media (max-width: 860px) { .grid-2, .grid-3, .chat-layout { grid-template-columns: 1fr; } .direction-bar { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .chat-layout { grid-template-columns: 1fr; }
+      .direction-bar { grid-template-columns: repeat(2,1fr); }
+      .match-row { grid-template-columns: 1fr; text-align: center; }
+    }
   </style>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
@@ -163,7 +170,7 @@
     <header>
       <div class="brand">
         <h1 id="brandTitle" title="Gizli bir şey var...">EFOOTBALL 7/B</h1>
-        <p id="brandSubtitle">Lig Tablosu · Play-Off · Transfer · 3D Penaltı · Canlı Sohbet</p>
+        <p id="brandSubtitle">Lig Tablosu · +1 Bonus / 3 Gol (Yenen Takıma) · Play-Off · 3D Penaltı</p>
       </div>
       <div class="admin-bar">
         <span id="syncPill" class="sync-pill">☁️ Hazır</span>
@@ -203,10 +210,13 @@
           <span>Canlı Puan Tablosu &amp; Form</span>
           <button class="btn btn-cyan" onclick="downloadStandingsPoster()">🖼️ Afiş / PNG İndir</button>
         </div>
+        <div class="rule-note">
+          Kural: Galibiyet <b>3 P</b> + her 3 gol için <b>+1 BNS</b> (yalnızca yenen takıma; hükmen maçta bonus yok) · Beraberlik <b>1 P</b> · Mağlubiyet <b>0 P</b>.
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>#</th><th class="team-col">Takım</th><th class="team-col">Oyuncu</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th><th>Form</th><th>⚽</th><th>🅰️</th><th>🟨/🟥</th></tr>
+              <tr><th>#</th><th class="team-col">Takım</th><th class="team-col">Oyuncu</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>BNS</th><th>P</th><th>Form</th><th>⚽</th><th>🅰️</th><th>🟨/🟥</th></tr>
             </thead>
             <tbody id="standingsBody"></tbody>
           </table>
@@ -458,19 +468,19 @@
     const SAMED_EGG_VIDEO_URL = 'WhatsApp Video 2026-12-18 at 17.52.06.mp4';
 
     const INITIAL_FIXTURES = [
-      {id:1,week:1,home:'tantuni',away:'iskender',hs:'',as:''},{id:2,week:1,home:'saplarinyo',away:'taktuk',hs:'',as:''},
-      {id:3,week:2,home:'iskender',away:'taktuk',hs:'',as:''},{id:4,week:2,home:'tantuni',away:'saplarinyo',hs:'',as:''},
-      {id:5,week:3,home:'saplarinyo',away:'iskender',hs:'',as:''},{id:6,week:3,home:'taktuk',away:'tantuni',hs:'',as:''},
-      {id:7,week:4,home:'iskender',away:'tantuni',hs:'',as:''},{id:8,week:4,home:'taktuk',away:'saplarinyo',hs:'',as:''},
-      {id:9,week:5,home:'taktuk',away:'iskender',hs:'',as:''},{id:10,week:5,home:'saplarinyo',away:'tantuni',hs:'',as:''},
-      {id:11,week:6,home:'iskender',away:'saplarinyo',hs:'',as:''},{id:12,week:6,home:'tantuni',away:'taktuk',hs:'',as:''}
+      {id:1,week:1,home:'tantuni',away:'iskender',hs:'',as:'',walkover:false},{id:2,week:1,home:'saplarinyo',away:'taktuk',hs:'',as:'',walkover:false},
+      {id:3,week:2,home:'iskender',away:'taktuk',hs:'',as:'',walkover:false},{id:4,week:2,home:'tantuni',away:'saplarinyo',hs:'',as:'',walkover:false},
+      {id:5,week:3,home:'saplarinyo',away:'iskender',hs:'',as:'',walkover:false},{id:6,week:3,home:'taktuk',away:'tantuni',hs:'',as:'',walkover:false},
+      {id:7,week:4,home:'iskender',away:'tantuni',hs:'',as:'',walkover:false},{id:8,week:4,home:'taktuk',away:'saplarinyo',hs:'',as:'',walkover:false},
+      {id:9,week:5,home:'taktuk',away:'iskender',hs:'',as:'',walkover:false},{id:10,week:5,home:'saplarinyo',away:'tantuni',hs:'',as:'',walkover:false},
+      {id:11,week:6,home:'iskender',away:'saplarinyo',hs:'',as:'',walkover:false},{id:12,week:6,home:'tantuni',away:'taktuk',hs:'',as:'',walkover:false}
     ];
 
     const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
     const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     const dbPut = (path, data) => fetch(`${FIREBASE_DB_URL}/ef7b/${path}.json`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) }).catch(()=>{});
 
-    let founderConfig = loadJSON('ef7b_cfg', { title:'EFOOTBALL 7/B', subtitle:'Lig Tablosu · Play-Off · Transfer · 3D Penaltı · Canlı Sohbet', tickerLabel:'⚡ SON DAKİKA', teams:DEFAULT_TEAMS, allowedDirs:ALL_DIRS.map(d=>d.id), pinned:'📌 Duyuru: 7/B sohbetine hoş geldin! Komutlar: /skor · /lider · /penalti', chatLocked:false });
+    let founderConfig = loadJSON('ef7b_cfg', { title:'EFOOTBALL 7/B', subtitle:'Lig Tablosu · +1 Bonus / 3 Gol (Yenen Takıma) · Play-Off · 3D Penaltı', tickerLabel:'⚡ SON DAKİKA', teams:DEFAULT_TEAMS, allowedDirs:ALL_DIRS.map(d=>d.id), pinned:'📌 Duyuru: 7/B sohbetine hoş geldin! Komutlar: /skor · /lider · /penalti', chatLocked:false });
     let fixtures = loadJSON('ef7b_fix', INITIAL_FIXTURES);
     let playerStats = loadJSON('ef7b_pstats', { tantuni:{g:0,a:0,y:0,r:0}, saplarinyo:{g:0,a:0,y:0,r:0}, taktuk:{g:0,a:0,y:0,r:0}, iskender:{g:0,a:0,y:0,r:0} });
     let transfers = loadJSON('ef7b_transfers', []);
@@ -513,25 +523,44 @@
     }
 
     function calcStandings() {
-      const st = {}; (founderConfig.teams||DEFAULT_TEAMS).forEach(t=>st[t.id]={...t,o:0,g:0,b:0,m:0,a:0,y:0,p:0,form:[]});
+      const st = {};
+      (founderConfig.teams||DEFAULT_TEAMS).forEach(t=>st[t.id]={...t,o:0,g:0,b:0,m:0,a:0,y:0,bns:0,p:0,form:[]});
       let played=0;
-      fixtures.forEach(f=>{ if(f.hs!==''&&f.as!==''){ const hs=+f.hs,as=+f.as; played++; st[f.home].o++;st[f.away].o++;st[f.home].a+=hs;st[f.home].y+=as;st[f.away].a+=as;st[f.away].y+=hs;
-        if(hs>as){st[f.home].g++;st[f.home].p+=3;st[f.home].form.push('G');st[f.away].m++;st[f.away].form.push('M');}
-        else if(as>hs){st[f.away].g++;st[f.away].p+=3;st[f.away].form.push('G');st[f.home].m++;st[f.home].form.push('M');}
-        else{st[f.home].b++;st[f.home].p++;st[f.away].b++;st[f.away].p++;st[f.home].form.push('B');st[f.away].form.push('B');}
-      }});
-      const list = Object.values(st).map(s=>({...s,av:s.a-s.y})).sort((a,b)=>(b.p-a.p)||(b.av-a.av)||(b.a-a.a));
+      fixtures.forEach(f=>{
+        if(f.hs!==''&&f.as!==''){
+          const hs=+f.hs, as=+f.as;
+          const isWo = Boolean(f.walkover);
+          played++;
+          st[f.home].o++; st[f.away].o++;
+          st[f.home].a+=hs; st[f.home].y+=as;
+          st[f.away].a+=as; st[f.away].y+=hs;
+          if(hs>as){
+            const bonus = isWo ? 0 : Math.floor(hs / 3);
+            st[f.home].g++; st[f.home].bns+=bonus; st[f.home].p+=3+bonus; st[f.home].form.push('G');
+            st[f.away].m++; st[f.away].form.push('M');
+          } else if(as>hs){
+            const bonus = isWo ? 0 : Math.floor(as / 3);
+            st[f.away].g++; st[f.away].bns+=bonus; st[f.away].p+=3+bonus; st[f.away].form.push('G');
+            st[f.home].m++; st[f.home].form.push('M');
+          } else {
+            st[f.home].b++; st[f.home].p++; st[f.home].form.push('B');
+            st[f.away].b++; st[f.away].p++; st[f.away].form.push('B');
+          }
+        }
+      });
+      const list = Object.values(st).map(s=>({...s,av:s.a-s.y})).sort((a,b)=>(b.p-a.p)||(b.av-a.av)||(b.a-a.a)||(b.bns-a.bns));
       document.getElementById('statLeader').textContent = played ? list[0].name : '-';
       document.getElementById('statPlayed').textContent = `${played} / 12`;
       const top = [...(founderConfig.teams||DEFAULT_TEAMS)].sort((a,b)=>(playerStats[b.id]?.g||0)-(playerStats[a.id]?.g||0))[0];
       document.getElementById('statTopScorer').textContent = top ? `${top.player} (${playerStats[top.id]?.g||0})` : '-';
       return list;
     }
+
     function renderStandings() {
       document.getElementById('standingsBody').innerHTML = calcStandings().map((t,i)=>{
         const ps = playerStats[t.id]||{g:0,a:0,y:0,r:0};
         const formHtml = t.form.slice(-4).map(x=>`<span class="form-pill f-${x}">${x}</span>`).join('');
-        return `<tr class="${i===0?'leader-row':''}"><td><b>${i===0?'👑 1':i+1}</b></td><td class="team-col"><b>${t.name}</b></td><td class="team-col">${t.player}</td><td>${t.o}</td><td>${t.g}</td><td>${t.b}</td><td>${t.m}</td><td>${t.av>0?'+'+t.av:t.av}</td><td><b>${t.p}</b></td><td>${formHtml||'-'}</td><td>${ps.g}</td><td>${ps.a}</td><td>${ps.y}/${ps.r}</td></tr>`;
+        return `<tr class="${i===0?'leader-row':''}"><td><b>${i===0?'👑 1':i+1}</b></td><td class="team-col"><b>${t.name}</b></td><td class="team-col">${t.player}</td><td>${t.o}</td><td>${t.g}</td><td>${t.b}</td><td>${t.m}</td><td>${t.av>0?'+'+t.av:t.av}</td><td>+${t.bns}</td><td><b>${t.p}</b></td><td>${formHtml||'-'}</td><td>${ps.g}</td><td>${ps.a}</td><td>${ps.y}/${ps.r}</td></tr>`;
       }).join('');
       document.getElementById('playerStatsAdminCard').style.display = isAdmin ? 'block' : 'none';
       if (isAdmin) {
@@ -558,13 +587,14 @@
       saveJSON('ef7b_pstats', playerStats); dbPut('pstats', playerStats); renderStandings();
     }
     function downloadStandingsPoster() {
-      const c = document.createElement('canvas'); c.width=900; c.height=520; const ctx=c.getContext('2d');
-      ctx.fillStyle='#050a18'; ctx.fillRect(0,0,900,520);
-      ctx.fillStyle='#ffe600'; ctx.font='900 38px Segoe UI'; ctx.fillText(`${founderConfig.title} — PUAN DURUMU`, 40, 70);
+      const c = document.createElement('canvas'); c.width=920; c.height=540; const ctx=c.getContext('2d');
+      ctx.fillStyle='#050a18'; ctx.fillRect(0,0,920,540);
+      ctx.fillStyle='#ffe600'; ctx.font='900 36px Segoe UI'; ctx.fillText(`${founderConfig.title} — PUAN DURUMU`, 40, 68);
+      ctx.fillStyle='#00e5ff'; ctx.font='700 18px Segoe UI'; ctx.fillText('Kural: 3 P + Her 3 Golde +1 BNS (Sadece Yenen Takıma, Hükmen Hariç)', 40, 102);
       calcStandings().forEach((t,i)=>{
         ctx.fillStyle = i===0 ? '#ffe600' : '#ffffff';
-        ctx.font='700 26px Segoe UI';
-        ctx.fillText(`${i+1}. ${t.name} (${t.player}) — ${t.p} P | AV ${t.av}`, 40, 145+i*72);
+        ctx.font='700 25px Segoe UI';
+        ctx.fillText(`${i+1}. ${t.name} (${t.player}) — ${t.p} P (+${t.bns} BNS) | AV ${t.av}`, 40, 162+i*76);
       });
       const a=document.createElement('a'); a.download='efootball-7b-tablo.png'; a.href=c.toDataURL(); a.click();
     }
@@ -572,12 +602,14 @@
     function renderFixtures() {
       document.getElementById('fixturesContainer').innerHTML = [1,2,3,4,5,6].map(w=>`<div class="week-block"><div class="week-title">${w}. Hafta</div>${fixtures.filter(f=>f.week===w).map(m=>{
         const h=getTeam(m.home),a=getTeam(m.away);
-        if(isAdmin)return`<div class="match-row"><div>${h.name}</div><div style="display:flex;gap:6px;align-items:center;"><input type="number" class="score-input" value="${m.hs}" onchange="updScore(${m.id},'hs',this.value)"/>: <input type="number" class="score-input" value="${m.as}" onchange="updScore(${m.id},'as',this.value)"/></div><div>${a.name}</div><button class="btn btn-outline" onclick="clrMatch(${m.id})">Temizle</button></div>`;
-        return`<div class="match-row" style="grid-template-columns:1fr auto 1fr;"><div>${h.name}</div><b>${(m.hs!==''&&m.as!=='')?`${m.hs} - ${m.as}`:'vs'}</b><div>${a.name}</div></div>`;
+        if(isAdmin)return`<div class="match-row"><div>${h.name}</div><div style="display:flex;gap:6px;align-items:center;"><input type="number" class="score-input" value="${m.hs}" onchange="updScore(${m.id},'hs',this.value)"/>: <input type="number" class="score-input" value="${m.as}" onchange="updScore(${m.id},'as',this.value)"/></div><div>${a.name}</div><label class="wo-label"><input type="checkbox" ${m.walkover?'checked':''} onchange="toggleWalkover(${m.id},this.checked)"/>Hükmen</label><button class="btn btn-outline" onclick="clrMatch(${m.id})">Temizle</button></div>`;
+        const woBadge = m.walkover ? ' <span style="color:var(--neon-yellow);font-size:0.75rem;">(Hükmen)</span>' : '';
+        return`<div class="match-row" style="grid-template-columns:1fr auto 1fr;"><div>${h.name}</div><b>${(m.hs!==''&&m.as!=='')?`${m.hs} - ${m.as}`:'vs'}${woBadge}</b><div>${a.name}</div></div>`;
       }).join('')}</div>`).join('');
     }
     function updScore(id,s,v){const m=fixtures.find(x=>x.id===id);if(!m)return;m[s]=v===''?'':String(Math.max(0,+v||0));saveJSON('ef7b_fix',fixtures);dbPut('fixtures',fixtures);renderStandings();}
-    function clrMatch(id){const m=fixtures.find(x=>x.id===id);if(!m)return;m.hs='';m.as='';saveJSON('ef7b_fix',fixtures);dbPut('fixtures',fixtures);renderFixtures();}
+    function toggleWalkover(id,checked){const m=fixtures.find(x=>x.id===id);if(!m)return;m.walkover=Boolean(checked);saveJSON('ef7b_fix',fixtures);dbPut('fixtures',fixtures);renderStandings();}
+    function clrMatch(id){const m=fixtures.find(x=>x.id===id);if(!m)return;m.hs='';m.as='';m.walkover=false;saveJSON('ef7b_fix',fixtures);dbPut('fixtures',fixtures);renderFixtures();renderStandings();}
     function resetAllScores(){if(!isAdmin||!confirm('Sıfırlansın mı?'))return;fixtures=JSON.parse(JSON.stringify(INITIAL_FIXTURES));saveJSON('ef7b_fix',fixtures);dbPut('fixtures',fixtures);renderAll();}
 
     function generatePlayoffBracket() {
@@ -634,7 +666,7 @@
       if (founderConfig.chatLocked && !isFounder) return alert('Sohbet kilitli.');
       if (mutedUsers.includes(rawUser)) return alert('Susturuldun.');
       if (txt === '/skor') { const p = calcStandings().filter(x=>x.o>0).length; addBotMsg(`📊 Oynanan maç: ${p}/12`); inp.value=''; return; }
-      if (txt === '/lider') { const l = calcStandings()[0]; addBotMsg(`👑 Lider: ${l.name} (${l.p} P)`); inp.value=''; return; }
+      if (txt === '/lider') { const l = calcStandings()[0]; addBotMsg(`👑 Lider: ${l.name} (${l.p} P, +${l.bns} BNS)`); inp.value=''; return; }
       if (txt === '/penalti') { addBotMsg(`⚽ 3D Penaltı sekmesinden +5 P kazanabilirsin!`); inp.value=''; return; }
       chatMessages.push({ author:isFounder?'👑 Kurucu':rawUser, rawUser, text:txt, time:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) });
       missionProgress.msgs++; if(missionProgress.msgs>=5) unlockBadge('Sohbetçi');
@@ -653,7 +685,7 @@
       document.getElementById('mutedUsersList').innerHTML = mutedUsers.map(u=>`<div class="staff-item"><span>${u}</span><button class="btn btn-outline" onclick="mutedUsers=mutedUsers.filter(x=>x!=='${u}');saveJSON('ef7b_muted',mutedUsers);renderStaffPanel();">Aç</button></div>`).join('') || '-';
     }
 
-    /* 3D PENALTI — GÜNEŞ/GÖLGE, SAHA ÇİZGİLERİ, DİNAMİK FİLE, DETAYLI TARAFTAR & OYUNCU */
+    /* 3D PENALTI */
     let selectedDir = 'center', camMode = 'pov', duelMode = false, duelTurn = 'shooter';
     let shotHistory = [], lastShotRecord = null, powerVal = 0, powerDir = 1, shootingAnim = false;
     let shotTimerId = null, cleanupTimerId = null;
@@ -669,10 +701,7 @@
       'top-right':    { x: 2.55,  y: 2.05, z: -6.8 }
     };
 
-    function setPhasePill(text) {
-      const el = document.getElementById('cameraPhasePill');
-      if (el) el.textContent = text;
-    }
+    function setPhasePill(text) { const el = document.getElementById('cameraPhasePill'); if (el) el.textContent = text; }
     function toggleCamMode() {
       camMode = camMode === 'pov' ? 'over' : 'pov';
       const btn = document.getElementById('camModeBtn');
@@ -687,29 +716,13 @@
       if (st) st.textContent = duelMode ? 'Düello: 1. Şut Sen · 2. Kale Sen' : '1. Yön seç · 2. Şut Çek';
     }
     function makePitchTexture() {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
-      const ctx = c.getContext('2d');
-      // Çim şeritleri (açık & koyu)
-      for (let i = 0; i < 14; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#1c8c3e' : '#167533';
-        ctx.fillRect(0, i * (1024 / 14), 1024, 1024 / 14 + 1);
-      }
-      // Saha çizgileri
-      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(70, 90, 884, 844);
-      // Ceza sahası (kale tarafı üstte)
-      ctx.strokeRect(230, 90, 564, 240);
-      // Altı pas
-      ctx.strokeRect(350, 90, 324, 95);
-      // Penaltı noktası
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(512, 275, 10, 0, Math.PI * 2); ctx.fill();
-      // Ceza yayı
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const ctx = c.getContext('2d');
+      for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 2 === 0 ? '#1c8c3e' : '#167533'; ctx.fillRect(0, i * (1024 / 14), 1024, 1024 / 14 + 1); }
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 8;
+      ctx.strokeRect(70, 90, 884, 844); ctx.strokeRect(230, 90, 564, 240); ctx.strokeRect(350, 90, 324, 95);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(512, 275, 10, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(512, 275, 125, 0.22 * Math.PI, 0.78 * Math.PI); ctx.stroke();
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 8;
-      return tex;
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; return tex;
     }
     function buildLimb(upperLen, lowerLen, shirtMat, skinMat, tipMat, isArm) {
       const root = new THREE.Group();
@@ -762,16 +775,13 @@
       const segX = 24, segY = 10, width = 7.4, height = 2.75, depth = 1.75;
       const geo = new THREE.PlaneGeometry(width, height, segX, segY);
       const pos = geo.attributes.position;
-      // Arka ağ kavisli
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i);
-        const curve = Math.cos((x / (width / 2)) * (Math.PI / 2)) * depth;
-        pos.setZ(i, -curve);
+        pos.setZ(i, -Math.cos((x / (width / 2)) * (Math.PI / 2)) * depth);
       }
       geo.computeVertexNormals();
       netBasePos = new Float32Array(pos.array);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, wireframe: true, transparent: true, opacity: 0.55 });
-      netMesh = new THREE.Mesh(geo, mat);
+      netMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xf1f5f9, wireframe: true, transparent: true, opacity: 0.55 }));
       netMesh.position.set(0, height / 2, -6.8);
       group.add(netMesh);
       return group;
@@ -781,72 +791,43 @@
       if (!host || !window.THREE) return;
       const w = Math.max(320, host.clientWidth || 800);
       const h = host.clientHeight || 470;
-      if (renderer3d) {
-        renderer3d.setSize(w, h); camera3d.aspect = w / h; camera3d.updateProjectionMatrix(); return;
-      }
-      scene3d = new THREE.Scene();
-      scene3d.background = new THREE.Color(0x091a33);
-      scene3d.fog = new THREE.FogExp2(0x091a33, 0.011);
-
+      if (renderer3d) { renderer3d.setSize(w, h); camera3d.aspect = w / h; camera3d.updateProjectionMatrix(); return; }
+      scene3d = new THREE.Scene(); scene3d.background = new THREE.Color(0x091a33); scene3d.fog = new THREE.FogExp2(0x091a33, 0.011);
       camera3d = new THREE.PerspectiveCamera(60, w / h, 0.1, 160);
       renderer3d = new THREE.WebGLRenderer({ antialias: true });
-      renderer3d.setSize(w, h);
-      renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer3d.shadowMap.enabled = true;
-      renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer3d.toneMappingExposure = 1.12;
-
+      renderer3d.setSize(w, h); renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3d.shadowMap.enabled = true; renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer3d.toneMapping = THREE.ACESFilmicToneMapping; renderer3d.toneMappingExposure = 1.12;
       host.innerHTML = `<div class="stadium-banner">🏟️ 7/B ARENA · DOLU TRİBÜN</div><div class="camera-phase-pill" id="cameraPhasePill">${camMode === 'pov' ? '👁️ TAM GÖZÜNDEN' : '🎥 ARKA ÜSTTEN'}</div><div class="sun-legend">☀️ Güneş Açık Alan · 🌑 Tribün Gölgesi · 🕸️ Fiziksel File</div>`;
       host.appendChild(renderer3d.domElement);
 
-      // Gölgeli Güneş + Stadyum Işıkları
-      const hemi = new THREE.HemisphereLight(0xbae6fd, 0x0f3b1e, 0.9);
-      scene3d.add(hemi);
-
+      scene3d.add(new THREE.HemisphereLight(0xbae6fd, 0x0f3b1e, 0.9));
       const sunLight = new THREE.DirectionalLight(0xfff3c4, 2.4);
-      sunLight.position.set(16, 20, 12);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 65;
-      sunLight.shadow.camera.left = -22; sunLight.shadow.camera.right = 22;
-      sunLight.shadow.camera.top = 22; sunLight.shadow.camera.bottom = -22;
-      sunLight.shadow.bias = -0.0005;
+      sunLight.position.set(16, 20, 12); sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048); sunLight.shadow.bias = -0.0005;
       scene3d.add(sunLight);
 
       spotL = new THREE.SpotLight(0xfffbeb, 55, 65, Math.PI / 4, 0.55); spotL.position.set(-12, 19, 3); spotL.castShadow = true;
       spotR = new THREE.SpotLight(0xbae6fd, 55, 65, Math.PI / 4, 0.55); spotR.position.set(12, 19, 3); spotR.castShadow = true;
       scene3d.add(spotL, spotR);
 
-      // Çizgili Saha Zemini
-      const pitch = new THREE.Mesh(
-        new THREE.PlaneGeometry(38, 38),
-        new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.72 })
-      );
+      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.72 }));
       pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0, -1.2); pitch.receiveShadow = true;
       scene3d.add(pitch);
 
-      // Tribün gölge şeridi (arka kısımda gölgede kalan alan hissi)
-      const shadeStrip = new THREE.Mesh(
-        new THREE.PlaneGeometry(36, 5.2),
-        new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.34 })
-      );
+      const shadeStrip = new THREE.Mesh(new THREE.PlaneGeometry(36, 5.2), new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.34 }));
       shadeStrip.rotation.x = -Math.PI / 2; shadeStrip.position.set(0, 0.015, -8.8);
       scene3d.add(shadeStrip);
 
-      // Reklam panoları
-      const adMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x00e5ff, emissiveIntensity: 0.16, roughness: 0.3 });
-      const adBar = new THREE.Mesh(new THREE.BoxGeometry(22, 0.9, 0.35), adMat); adBar.position.set(0, 0.45, -9.6); adBar.castShadow = true;
-      scene3d.add(adBar);
+      const adBar = new THREE.Mesh(new THREE.BoxGeometry(22, 0.9, 0.35), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x00e5ff, emissiveIntensity: 0.16, roughness: 0.3 }));
+      adBar.position.set(0, 0.45, -9.6); adBar.castShadow = true; scene3d.add(adBar);
 
-      // Kale Direkleri & Dinamik File
       const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.15 });
       const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 2.75, 16), postMat); lp.position.set(-3.7, 1.375, -6.8); lp.castShadow = true;
       const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 2.75, 16), postMat); rp.position.set(3.7, 1.375, -6.8); rp.castShadow = true;
       const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 7.54, 16), postMat); cb.rotation.z = Math.PI / 2; cb.position.set(0, 2.75, -6.8); cb.castShadow = true;
       scene3d.add(lp, rp, cb, buildDynamicNet());
 
-      // Detaylı Taraftar Tribünü (gövde + kafa + atkı/renk)
       const fans = [], palette = [0xffe600, 0x00e5ff, 0xff3b5c, 0x00e676, 0xf8fafc, 0xa855f7, 0xf97316];
       for (let t = 0; t < 5; t++) {
         const y = 1.6 + t * 1.35, z = -11.4 - t * 1.45;
@@ -886,21 +867,14 @@
       function animate() {
         requestAnimationFrame(animate);
         clockTime += 0.045;
-
-        // Taraftar dalgası
         if (crowdBodies && crowdHeads) {
           for (let i = 0; i < crowdCount; i++) {
-            const f = fans[i];
-            const wave = Math.sin(clockTime * 2.4 + f.x * 0.35 + f.phase);
-            const b = Math.abs(wave) * 0.28;
+            const f = fans[i], wave = Math.sin(clockTime * 2.4 + f.x * 0.35 + f.phase), b = Math.abs(wave) * 0.28;
             dummy.position.set(f.x, f.baseY + b, f.z); dummy.updateMatrix(); crowdBodies.setMatrixAt(i, dummy.matrix);
             dummy.position.set(f.x, f.baseY + 0.44 + b, f.z); dummy.updateMatrix(); crowdHeads.setMatrixAt(i, dummy.matrix);
           }
-          crowdBodies.instanceMatrix.needsUpdate = true;
-          crowdHeads.instanceMatrix.needsUpdate = true;
+          crowdBodies.instanceMatrix.needsUpdate = true; crowdHeads.instanceMatrix.needsUpdate = true;
         }
-
-        // Dinamik file sallanması
         if (netMesh && netBasePos) {
           const posAttr = netMesh.geometry.attributes.position;
           if (netRipple > 0.01) {
@@ -908,15 +882,11 @@
             for (let i = 0; i < posAttr.count; i++) {
               const bx = netBasePos[i * 3], by = netBasePos[i * 3 + 1], bz = netBasePos[i * 3 + 2];
               const dist = Math.hypot(bx - netImpactPoint.x, by - (netImpactPoint.y - 1.375));
-              const push = Math.exp(-dist * 0.85) * Math.sin(clockTime * 24 - dist * 4) * netRipple;
-              posAttr.setXYZ(i, bx, by, bz - push);
+              posAttr.setXYZ(i, bx, by, bz - Math.exp(-dist * 0.85) * Math.sin(clockTime * 24 - dist * 4) * netRipple);
             }
-          } else {
-            posAttr.array.set(netBasePos);
-          }
+          } else { posAttr.array.set(netBasePos); }
           posAttr.needsUpdate = true;
         }
-
         if (!shootingAnim) {
           powerVal += powerDir * 1.65; if (powerVal >= 100) { powerVal = 100; powerDir = -1; } if (powerVal <= 0) { powerVal = 0; powerDir = 1; }
           const n = document.getElementById('powerNeedle'), r = document.getElementById('powerReadout');
